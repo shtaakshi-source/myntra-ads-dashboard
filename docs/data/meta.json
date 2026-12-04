@@ -1,9 +1,11 @@
 {
- "updated_at": "2026-12-04 14:39 IST",
+ "updated_at": "2026-12-04 15:33 IST",
  "sources": {
-  "daily": "2026-12-02",
-  "product": "2026-12-02",
-  "settings": "2026-12-02"
+  "daily": "2026-12-03",
+  "product": "2026-12-03",
+  "settings": "2026-12-03",
+  "keywords": "2026-12-03",
+  "search_terms": "2026-12-03"
  },
  "target_roas": 3,
  "breakeven_roas": 2,
