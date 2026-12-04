@@ -1,0 +1,14 @@
+{
+  "ad_account_id": "AA215598",
+  "business_account_id": "BA212413",
+  "days_of_history": 90,
+  "keyword_window_days": 30,
+  "github_repo": "shtaakshi-source/myntra-ads-dashboard",
+  "target_roas": 3,
+  "breakeven_roas": 2,
+  "team": [
+    "Anika",
+    "Daksh",
+    "Shtaakshi"
+  ]
+}

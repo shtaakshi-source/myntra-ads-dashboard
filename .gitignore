@@ -1,0 +1,7 @@
+# browser login for Myntra Ads - never commit this
+.myntra-profile/
+# raw report downloads stay on this PC
+raw/
+logs/
+__pycache__/
+*.pyc

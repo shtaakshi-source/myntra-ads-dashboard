@@ -1,0 +1,17 @@
+{
+ "updated_at": "2026-12-04 14:39 IST",
+ "sources": {
+  "daily": "2026-12-02",
+  "product": "2026-12-02",
+  "settings": "2026-12-02"
+ },
+ "target_roas": 3,
+ "breakeven_roas": 2,
+ "team": [
+  "Anika",
+  "Daksh",
+  "Shtaakshi"
+ ],
+ "github_repo": "shtaakshi-source/myntra-ads-dashboard",
+ "ad_account_id": "AA215598"
+}

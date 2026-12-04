@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Myntra Ads – Performance & Budget Tracker</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root {
+  --color-fg: #1a1a18; --color-fg-muted: #6b6a64; --color-bg: #ffffff; --color-panel: #f7f6f2; --color-border-line: #e3e1d9;
+  --color-ok: #1f7a4d; --color-warn: #a35f00; --color-bad: #b42318;
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 18px; --cds-font-size-title: 26px; --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 32px;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px; --cds-radius: 8px;
+  --cds-chart-axis: #b9b6ab; --cds-chart-grid: #ecebe5; --cds-chart-reference: #8a877d; --cds-chart-muted: #c9c6bc; --cds-text-secondary: #6b6a64;
+  --cds-surface-popover: #ffffff; --cds-border: #e3e1d9; --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.12);
+  --series-1: #2f6fdb; --series-2: #e0892b; --series-3: #2a9d8f; --series-4: #9b5de5;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --color-fg: #ecebe6; --color-fg-muted: #a3a199; --color-bg: #191917; --color-panel: #23231f; --color-border-line: #3a3934;
+    --color-ok: #4fbf86; --color-warn: #e0a23c; --color-bad: #f0715f; --cds-chart-axis: #5b5a53; --cds-chart-grid: #2e2d29; --cds-chart-reference: #8f8d84;
+    --cds-chart-muted: #4a4943; --cds-text-secondary: #a3a199; --cds-surface-popover: #2a2a26; --cds-border: #3a3934; --series-1: #6c9cf0; --series-2: #f0a24f; }
+}
+body { margin: 0; background: var(--color-bg); }
+[hidden] { display: none !important; }
+#dash-root { max-width: 1400px; margin: 0 auto; padding: 16px 20px 48px; }
+.dash-skeleton { color: transparent !important; background: var(--color-border-line); border-radius: 4px; min-width: 3em; display: inline-block; }
+.nh .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--color-bg); border: 1px dashed var(--color-border-line); padding: 6px 8px; border-radius: 6px; overflow-x: auto; white-space: nowrap; }
+.nh { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.nh h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.nh h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.nh h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.nh .lede { margin: var(--cds-gap-xs) 0 0; max-width: 80ch; }
+.nh .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.nh .sub { color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); max-width: 85ch; }
+.nh .bar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: end; position: sticky; top: 0; z-index: 3; background: var(--color-bg); padding: var(--cds-pad-sm) 0; border-bottom: 1px solid var(--color-border-line); }
+.nh .bar label, .nh .ctl label { display: flex; flex-direction: column; gap: 2px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.nh input[type=date], .nh input[type=number], .nh input[type=text] { font: inherit; color: var(--color-fg); background-color: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 5px 8px; min-width: 0; }
+.nh .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.nh button.chip { font: inherit; font-size: var(--cds-font-size-caption); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--color-border-line); background-color: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.nh button.chip[aria-pressed=true] { background-color: var(--color-fg); color: var(--color-bg); }
+.nh .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--color-border-line); flex-wrap: wrap; }
+.nh .tabs button { font: inherit; padding: 8px 14px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--color-fg-muted); cursor: pointer; }
+.nh .tabs button[aria-selected=true] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.nh section.tab { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.nh .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--cds-gap-sm); }
+.nh .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); min-width: 0; }
+.nh .tile .k { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.nh .tile .v { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-heading); font-variant-numeric: tabular-nums; margin-top: 2px; min-height: 1.3em; }
+.nh .tile .d { font-size: var(--cds-font-size-caption); min-height: 1.2em; }
+.nh .good { color: var(--color-ok); } .nh .bad { color: var(--color-bad); } .nh .warn { color: var(--color-warn); }
+.nh .tw { overflow: auto; max-height: 620px; }
+.nh table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.nh th { position: sticky; top: 0; background: var(--color-panel); text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; z-index: 1; }
+.nh td { padding: 5px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.nh td.num, .nh th.num { text-align: right; }
+.nh td.wrap { white-space: normal; min-width: 220px; max-width: 360px; }
+.nh tr.lvl-c td { font-weight: var(--cds-font-weight-medium); background: var(--color-bg); }
+.nh tr.lvl-a td:first-child { padding-left: 22px; }
+.nh tr.click { cursor: pointer; } .nh tr.click:hover td { background: var(--color-bg); }
+.nh tr.sel td { outline: 1px solid var(--color-fg-muted); }
+.nh .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: var(--cds-font-size-caption); border: 1px solid currentColor; }
+.nh button.btn { font: inherit; padding: 7px 14px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background-color: var(--color-fg); color: var(--color-bg); cursor: pointer; }
+.nh button.link { font: inherit; font-size: var(--cds-font-size-caption); background: none; border: none; color: var(--color-fg-muted); text-decoration: underline; cursor: pointer; padding: 0; }
+.nh .row { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: end; }
+.nh form.log { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-sm); align-items: end; }
+.nh form.log label { display: flex; flex-direction: column; gap: 2px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.nh .chartbox { position: relative; min-height: 260px; }
+.nh .chartbox svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.nh .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 10px; font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 4; }
+.nh .legend { display: flex; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); flex-wrap: wrap; }
+.nh .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; }
+.nh details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.nh details li, .nh details p { max-width: 85ch; }
+.nh .empty { color: var(--color-fg-muted); padding: var(--cds-pad-md) 0; white-space: normal; }
+.nh .note { border-left: 3px solid var(--color-border-line); padding-left: var(--cds-pad-sm); }
+</style>
+</head>
+<body>
+<div id="dash-root">
+<div class="nh">
+
+<header id="top">
+  <h1>Myntra Ads – Performance &amp; Budget Tracker</h1>
+  <p class="lede">NatHabit · ad account AA215598 · PLA. Data from <b data-draw="h_start" data-source="period" data-field="data_start" data-row="0">—</b> to <b data-draw="h_end" data-source="period" data-field="data_end" data-row="0">—</b>. Revenue is Myntra's attributed revenue (direct + indirect); revenue for the most recent ~7 days is still filling in.</p>
+  <p class="muted">Updated <span data-meta="updated_at">—</span> · refreshed daily from Myntra Ads.</p>
+</header>
+
+<div class="bar" id="filters">
+  <label>From<input type="date" id="f_from" min="2026-01-01" max="2030-12-31"></label>
+  <label>To<input type="date" id="f_to" min="2026-01-01" max="2030-12-31"></label>
+  <div class="chips" role="group" aria-label="Quick periods">
+    <button class="chip" type="button" data-preset="y">Yesterday</button>
+    <button class="chip" type="button" data-preset="7">Last 7 days</button>
+    <button class="chip" type="button" data-preset="30">Last 30 days</button>
+    <button class="chip" type="button" data-preset="tm">This month</button>
+    <button class="chip" type="button" data-preset="lm">Last month</button>
+  </div>
+  <label>Campaign<select class="dash-select" data-draw="f_camp" data-source="adgroups" aria-label="Campaign"></select></label>
+  <label>Ad group<select class="dash-select" data-draw="f_ag" data-source="adgroups" aria-label="Ad group"></select></label>
+  <label>Style ID<select class="dash-select" data-draw="f_sku" data-source="product_mix" aria-label="Style ID"></select></label>
+  <button class="link" type="button" id="f_reset">Clear filters</button>
+</div>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button role="tab" type="button" data-tab="funnel" aria-selected="true">Daily funnel</button>
+  <button role="tab" type="button" data-tab="products" aria-selected="false">Products</button>
+  <button role="tab" type="button" data-tab="keywords" aria-selected="false">Keywords</button>
+  <button role="tab" type="button" data-tab="budget" aria-selected="false">Budget &amp; changes</button>
+</nav>
+
+<!-- ================= FUNNEL ================= -->
+<section class="tab" id="funnel">
+  <p class="sub">The whole ad funnel for the period and selection above, compared with the same number of days just before (<span data-draw="kp_prev">—</span>). Click a campaign or ad group in the table to narrow everything to it.</p>
+  <div class="tiles" id="funnel-kpis">
+    <div class="card tile"><div class="k">Spend</div><div class="v dash-skeleton" data-draw="k_spend" data-source="funnel_kpi" data-field="spend" data-row="0">—</div><div class="d" data-draw="k_spend_d"></div></div>
+    <div class="card tile"><div class="k">Impressions</div><div class="v dash-skeleton" data-draw="k_imp" data-source="funnel_kpi" data-field="impressions" data-row="0">—</div><div class="d" data-draw="k_imp_d"></div></div>
+    <div class="card tile"><div class="k">Clicks</div><div class="v dash-skeleton" data-draw="k_clk" data-source="funnel_kpi" data-field="clicks" data-row="0">—</div><div class="d" data-draw="k_clk_d"></div></div>
+    <div class="card tile"><div class="k">CTR</div><div class="v dash-skeleton" data-draw="k_ctr" data-source="funnel_kpi" data-field="ctr" data-row="0">—</div><div class="d" data-draw="k_ctr_d"></div></div>
+    <div class="card tile"><div class="k">CPC</div><div class="v dash-skeleton" data-draw="k_cpc" data-source="funnel_kpi" data-field="cpc" data-row="0">—</div><div class="d" data-draw="k_cpc_d"></div></div>
+    <div class="card tile"><div class="k">Units</div><div class="v dash-skeleton" data-draw="k_units" data-source="funnel_kpi" data-field="units" data-row="0">—</div><div class="d" data-draw="k_units_d"></div></div>
+    <div class="card tile"><div class="k">CVR (units ÷ clicks)</div><div class="v dash-skeleton" data-draw="k_cvr" data-source="funnel_kpi" data-field="cvr" data-row="0">—</div><div class="d" data-draw="k_cvr_d"></div></div>
+    <div class="card tile"><div class="k">Revenue</div><div class="v dash-skeleton" data-draw="k_rev" data-source="funnel_kpi" data-field="revenue" data-row="0">—</div><div class="d" data-draw="k_rev_d"></div></div>
+    <div class="card tile"><div class="k">ROAS</div><div class="v dash-skeleton" data-draw="k_roas" data-source="funnel_kpi" data-field="roas" data-row="0">—</div><div class="d" data-draw="k_roas_d"></div></div>
+  </div>
+
+  <div class="card" id="funnel-chart">
+    <div class="row" style="justify-content: space-between;"><h3>Spend and revenue by day</h3><div class="legend"><span><i data-draw="lg_rev"></i>Revenue</span><span><i data-draw="lg_spend"></i>Spend</span><span><i data-draw="lg_lim" style="border-top: 2px dashed var(--cds-chart-reference); height: 0;"></i>Daily limit (today's)</span></div></div>
+    <div class="chartbox" data-draw="f_chart" data-source="funnel_days"></div>
+  </div>
+
+  <div id="funnel-table">
+    <h2>Campaigns and ad groups</h2>
+    <p class="sub">Limit used = average spend per day ÷ today's daily limit. Days at limit = days the ad group spent 90%+ of its daily limit: those are the ones budget is holding back.</p>
+    <div class="card tw"><table data-source="funnel" data-row-key="key">
+      <thead><tr><th data-field="campaign">Campaign / ad group</th><th data-field="status">Status</th><th class="num" data-field="daily_limit">Daily limit</th><th class="num" data-field="avg_spend_day">Avg spend / day</th><th class="num" data-field="limit_use">Limit used</th><th class="num" data-field="days_at_limit">Days at limit</th><th class="num" data-field="impressions">Impr.</th><th class="num" data-field="clicks">Clicks</th><th class="num" data-field="ctr">CTR</th><th class="num" data-field="cpc">CPC</th><th class="num" data-field="spend">Spend</th><th class="num" data-field="units">Units</th><th class="num" data-field="cvr">CVR</th><th class="num" data-field="revenue">Revenue</th><th class="num" data-field="roas">ROAS</th></tr></thead>
+      <tbody data-draw="t_funnel"></tbody>
+    </table></div>
+  </div>
+
+  <div id="funnel-days">
+    <h2>Day by day · <span data-draw="dd_label">—</span></h2>
+    <div class="card tw"><table data-source="funnel_days" data-row-key="date">
+      <thead><tr><th data-field="date">Date</th><th class="num" data-field="impressions">Impr.</th><th class="num" data-field="clicks">Clicks</th><th class="num" data-field="ctr">CTR</th><th class="num" data-field="cpc">CPC</th><th class="num" data-field="spend">Spend</th><th class="num" data-field="daily_limit">Daily limit</th><th class="num" data-field="limit_use">Limit used</th><th class="num" data-field="units">Units</th><th class="num" data-field="cvr">CVR</th><th class="num" data-field="revenue">Revenue</th><th class="num" data-field="roas">ROAS</th></tr></thead>
+      <tbody data-draw="t_days"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ================= PRODUCTS ================= -->
+<section class="tab" id="products" hidden>
+  <p class="sub note">Myntra reports daily numbers per ad group, and style-ID numbers only as period totals. So each ad group's daily impressions, clicks, spend, units and revenue are split across its style IDs by each style's share of that metric in the Consolidated Product Report (3 Sep – 2 Dec). 86 of 103 ad groups have a single style, and for those the numbers are exact. Click a style to see it day by day.</p>
+  <div class="card tw"><table data-source="products" data-row-key="product_id">
+    <thead><tr><th data-field="product_id">Style ID</th><th data-field="product">Product</th><th class="num" data-field="adgroups">Ad groups</th><th class="num" data-field="impressions">Impr.</th><th class="num" data-field="clicks">Clicks</th><th class="num" data-field="ctr">CTR</th><th class="num" data-field="cpc">CPC</th><th class="num" data-field="spend">Spend</th><th class="num" data-field="spend_share">% of spend</th><th class="num" data-field="units">Units</th><th class="num" data-field="cvr">CVR</th><th class="num" data-field="revenue">Revenue</th><th class="num" data-field="roas">ROAS</th><th class="num" data-field="prev_roas">ROAS, period before</th></tr></thead>
+    <tbody data-draw="t_products"></tbody>
+  </table></div>
+  <div id="product-days">
+    <h2>Day by day · <span data-draw="pd_label">pick a style ID</span></h2>
+    <div class="card tw"><table data-source="product_days" data-row-key="date">
+      <thead><tr><th data-field="date">Date</th><th class="num" data-field="impressions">Impr.</th><th class="num" data-field="clicks">Clicks</th><th class="num" data-field="ctr">CTR</th><th class="num" data-field="cpc">CPC</th><th class="num" data-field="spend">Spend</th><th class="num" data-field="units">Units</th><th class="num" data-field="cvr">CVR</th><th class="num" data-field="revenue">Revenue</th><th class="num" data-field="roas">ROAS</th></tr></thead>
+      <tbody data-draw="t_pdays"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ================= KEYWORDS ================= -->
+<section class="tab" id="keywords" hidden>
+  <div class="row ctl">
+    <div><div class="muted">Window</div><div class="chips" role="group" aria-label="Keyword window"><button class="chip" type="button" data-kwwin="30d">Last 30 days</button><button class="chip" type="button" data-kwwin="90d">Last 90 days</button></div></div>
+    <label>Show<select class="dash-select" id="kw_call" aria-label="Filter keywords by call"><option value="">All keywords</option><option value="Winner">Winners</option><option value="No sales">No sales</option><option value="Below">Below break-even</option><option value="OK">OK</option></select></label>
+    <label>Search<input type="text" id="kw_q" placeholder="keyword contains…" maxlength="60"></label>
+  </div>
+  <p class="sub">Keyword reports from Myntra are totals for a window (30 or 90 days ending <span data-draw="kw_end" data-source="period" data-field="data_end" data-row="0">—</span>), not daily. The date filter at the top doesn't apply here, but campaign, ad group and style ID do. Calls use the target and break-even ROAS set in Budget &amp; changes.</p>
+  <div class="tiles" id="kw-kpis">
+    <div class="card tile"><div class="k">Keyword spend in window</div><div class="v dash-skeleton" data-draw="kw_spend">—</div></div>
+    <div class="card tile"><div class="k">Spent on keywords with no sales</div><div class="v dash-skeleton bad" data-draw="kw_waste">—</div><div class="d muted" data-draw="kw_waste_n"></div></div>
+    <div class="card tile"><div class="k">Winners (ROAS ≥ target)</div><div class="v dash-skeleton good" data-draw="kw_win">—</div><div class="d muted" data-draw="kw_win_s"></div></div>
+  </div>
+  <div id="kw-table">
+    <h2>Keywords by ad group</h2>
+    <div class="card tw"><table data-source="kw" data-row-key="key">
+      <thead><tr><th data-field="keyword">Keyword</th><th data-field="match">Match</th><th data-field="adgroup">Ad group</th><th data-field="style_ids">Style IDs</th><th class="num" data-field="impressions">Impr.</th><th class="num" data-field="clicks">Clicks</th><th class="num" data-field="ctr">CTR</th><th class="num" data-field="cpc">CPC</th><th class="num" data-field="spend">Spend</th><th class="num" data-field="units">Units</th><th class="num" data-field="cvr">CVR</th><th class="num" data-field="revenue">Revenue</th><th class="num" data-field="roas">ROAS</th><th data-field="call">Call</th></tr></thead>
+      <tbody data-draw="t_kw"></tbody>
+    </table></div>
+    <p class="muted" data-draw="kw_count"></p>
+  </div>
+  <div id="st-table">
+    <h2>Search terms shoppers typed</h2>
+    <p class="sub">Terms that convert but aren't keywords yet are candidates to add as exact keywords. Terms with 15+ clicks and no sales are candidates for negatives.</p>
+    <div class="card tw"><table data-source="st" data-row-key="key">
+      <thead><tr><th data-field="term">Search term</th><th data-field="adgroup">Ad group</th><th data-field="campaign">Campaign</th><th class="num" data-field="impressions">Impr.</th><th class="num" data-field="clicks">Clicks</th><th class="num" data-field="spend">Spend</th><th class="num" data-field="units">Units</th><th class="num" data-field="revenue">Revenue</th><th class="num" data-field="roas">ROAS</th><th data-field="call">Suggestion</th></tr></thead>
+      <tbody data-draw="t_st"></tbody>
+    </table></div>
+    <p class="muted" data-draw="st_count"></p>
+  </div>
+</section>
+
+<!-- ================= BUDGET ================= -->
+<section class="tab" id="budget" hidden>
+  <div class="row thresholds">
+    <label class="muted">Target ROAS (scale above) <input type="number" id="p_target" min="0" step="0.1" style="width: 70px;"></label>
+    <label class="muted">Break-even ROAS (cut below) <input type="number" id="p_breakeven" min="0" step="0.1" style="width: 70px;"></label>
+  </div>
+  <div class="tiles" id="budget-kpis">
+    <div class="card tile"><div class="k">Live campaigns with ≤3 days budget</div><div class="v dash-skeleton" data-draw="b_risk" data-source="kpi" data-field="at_risk" data-row="0">—</div></div>
+    <div class="card tile"><div class="k">Live ad groups with ≤3 days budget</div><div class="v dash-skeleton" data-draw="b_agrisk" data-source="kpi" data-field="ag_at_risk" data-row="0">—</div></div>
+    <div class="card tile"><div class="k">Ad groups at their daily limit 4+ of last 7 days</div><div class="v dash-skeleton" data-draw="b_capped" data-source="kpi" data-field="capped" data-row="0">—</div></div>
+    <div class="card tile"><div class="k">Revenue missed in stops later restarted · 91 days</div><div class="v dash-skeleton" data-draw="b_lost" data-source="kpi" data-field="lost" data-row="0">—</div></div>
+  </div>
+
+  <div id="ag-budget">
+    <h2>Ad groups: daily limit and balance</h2>
+    <p class="sub">Each ad group has its own lifetime budget and daily limit inside its campaign. Days left uses the smaller of the ad group's and the campaign's balance. Raise a daily limit only where the ad group keeps hitting it and ROAS is strong. Otherwise the money just runs out sooner.</p>
+    <div class="card tw"><table data-source="ag_budget" data-row-key="adgroup_id">
+      <thead><tr><th data-field="adgroup">Ad group</th><th data-field="campaign">Campaign</th><th class="num" data-field="daily_limit">Daily limit</th><th class="num" data-field="avg_spend7">Avg spend / day (7d)</th><th class="num" data-field="limit_use">Limit used</th><th class="num" data-field="days_at_limit7">Days at limit (7d)</th><th class="num" data-field="adgroup_balance">Ad group balance</th><th class="num" data-field="campaign_balance">Campaign balance</th><th class="num" data-field="days_left">Days left</th><th class="num" data-field="roas30">ROAS (30d)</th><th data-field="action">What to do</th></tr></thead>
+      <tbody data-draw="t_agb"></tbody>
+    </table></div>
+    <p class="muted">Limits and balances as of <span data-draw="snap_date" data-source="adgroups" data-field="as_of" data-row="0">—</span>.</p>
+  </div>
+
+  <div id="runway">
+    <h2>Campaigns: balance left</h2>
+    <div class="card tw"><table data-source="runway" data-row-key="campaign_id">
+      <thead><tr><th data-field="campaign">Campaign</th><th data-field="status">Status</th><th class="num" data-field="balance">Balance left</th><th class="num" data-field="avg_spend7">Avg spend / day (7d)</th><th class="num" data-field="days_left">Days left</th><th class="num" data-field="roas30">ROAS (30d)</th><th data-field="action">What to do</th></tr></thead>
+      <tbody data-draw="t_runway"></tbody>
+    </table></div>
+  </div>
+
+  <div id="log">
+    <h2>Log a budget change</h2>
+    <p class="sub">Log every change the day you make it in the portal. Change one thing per ad group per week, and don't change bids in the same week, so the effect can be read. Changes are kept in <b>changes.csv</b> in the GitHub repo: fill this in, press the button, and paste the copied line as a new last line in that file.</p>
+    <div class="card">
+      <form class="log" id="logform">
+        <label>Date of change<input type="date" name="date" min="2026-01-01" max="2030-12-31" required></label>
+        <label>Campaign<select class="dash-select" name="campaign_id" data-draw="log_camp" data-source="adgroups" aria-label="Campaign" required></select></label>
+        <label>Ad group (optional)<select class="dash-select" name="adgroup_id" data-draw="log_ag" data-source="adgroups" aria-label="Ad group"></select></label>
+        <label>Type of change<select class="dash-select" name="change_type" aria-label="Type of change"><option>Top-up total budget</option><option>Raise daily limit</option><option>Cut daily limit</option><option>Pause</option><option>Resume</option><option>Bid change</option><option>Other</option></select></label>
+        <label>Old value (₹)<input type="number" name="old_value" min="0" step="1"></label>
+        <label>New value (₹)<input type="number" name="new_value" min="0" step="1"></label>
+        <label>Changed by<select class="dash-select" name="by" aria-label="Changed by"><option>Anika</option><option>Daksh</option><option>Shtaakshi</option><option>Other</option></select></label>
+        <label style="grid-column: span 2;">Why<input type="text" name="note" maxlength="200" placeholder="e.g. hits ₹1,000 limit by 3pm; ROAS 4+"></label>
+        <button class="btn" type="submit">Copy row for changes.csv</button>
+      </form>
+      <p id="csvline" class="mono" hidden></p>
+      <p id="saved" class="muted" hidden></p>
+    </div>
+  </div>
+
+  <div id="impact">
+    <h2>Did the change work?</h2>
+    <p class="sub">7 days before vs 7 days from the change date, for the campaign (or ad group, if you picked one). Return on extra spend = extra revenue ÷ extra spend. A result is an early read until 7 more days of revenue have come in, then final.</p>
+    <div class="card tw"><table data-source="impact" data-row-key="id">
+      <thead><tr><th data-field="date">Date</th><th data-field="campaign">Campaign</th><th data-field="adgroup">Ad group</th><th data-field="change">Change</th><th class="num" data-field="spend_before">Spend before</th><th class="num" data-field="spend_after">Spend after</th><th class="num" data-field="rev_before">Revenue before</th><th class="num" data-field="rev_after">Revenue after</th><th class="num" data-field="marginal_roas">Return on extra spend</th><th data-field="read">Read</th><th data-field="verdict">Verdict</th><th></th></tr></thead>
+      <tbody data-draw="t_impact"></tbody>
+    </table></div>
+  </div>
+
+  <div id="stops">
+    <h2>Past stops and restarts</h2>
+    <p class="sub">Stretches of 3+ days a campaign spent nothing, usually because budget ran out. "Revenue missed" = average daily revenue in the 7 days before × days stopped. It overstates the loss for planned pauses.</p>
+    <div class="card tw"><table data-source="stops" data-row-key="key">
+      <thead><tr><th data-field="campaign">Campaign</th><th data-field="from">Stopped</th><th data-field="to">Until</th><th class="num" data-field="days">Days</th><th class="num" data-field="rev_day_before">Revenue / day before</th><th class="num" data-field="est_lost">Revenue missed (est.)</th><th class="num" data-field="rev_day_after">Revenue / day after</th><th class="num" data-field="roas_before">ROAS before</th><th class="num" data-field="roas_after">ROAS after</th></tr></thead>
+      <tbody data-draw="t_stops"></tbody>
+    </table></div>
+  </div>
+
+  <details id="howto" class="card">
+    <summary>How to run this every week</summary>
+    <ol>
+      <li><b>Every morning</b> the update script pulls the Consolidated Daily, Product, Keyword and Search Term reports and the latest limits and balances from Myntra Ads, and republishes this page. The "Updated" time at the top shows when it last ran.</li>
+      <li><b>Daily funnel:</b> check yesterday and last 7 days. Look for drops in CTR (ad relevance), CVR (price, stock, ratings) or a jump in CPC (competition).</li>
+      <li><b>Budget:</b> top up ad groups with ≤7 days left if ROAS is above break-even. Raise daily limits only where an ad group hits its limit most days and ROAS is above target.</li>
+      <li><b>Keywords:</b> cut bids or pause "No sales" keywords, raise bids on winners, add converting search terms as exact keywords, add non-converting ones as negatives.</li>
+      <li>Log every change; act on <i>final</i> verdicts at the weekly review.</li>
+    </ol>
+    <p><b>Definitions.</b> CTR = clicks ÷ impressions. CPC = spend ÷ clicks. CVR = units ÷ clicks. ROAS = revenue ÷ spend. Revenue is Myntra's attributed ad revenue (direct + indirect), not total Myntra sales.</p>
+  </details>
+</section>
+
+</div>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="runtime.js"></script>
+<script src="core.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
