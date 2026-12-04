@@ -46,8 +46,8 @@ git push -u origin main || goto :fail
 
 echo.
 echo [4/6] Sign in to Myntra Ads...
-echo   A Chrome window will open. Sign in to Myntra Ads, wait for the Additional Reports page,
-echo   then come back to THIS window and press Enter.
+echo   A normal Chrome window will open. Sign in to Myntra Ads, wait for the Additional Reports page,
+echo   then CLOSE that Chrome window and press Enter in THIS window.
 echo   It then pulls all reports - this takes 10-25 minutes. Leave both windows open.
 python fetch_myntra.py --login || goto :fail
 

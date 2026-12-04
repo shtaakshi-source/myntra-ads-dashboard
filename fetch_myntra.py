@@ -152,6 +152,54 @@ class Portal:
         return out
 
 
+def find_chrome():
+    import os
+    for base in [os.environ.get('PROGRAMFILES', r'C:\Program Files'), os.environ.get('PROGRAMFILES(X86)', r'C:\Program Files (x86)'),
+                 os.environ.get('LOCALAPPDATA', '')]:
+        p = Path(base) / 'Google' / 'Chrome' / 'Application' / 'chrome.exe'
+        if base and p.exists():
+            return str(p)
+    return None
+
+
+def manual_login():
+    """Open a normal (not automated) Chrome window on the saved profile, so Google/Myntra sign-in isn't blocked."""
+    import subprocess
+    chrome = find_chrome()
+    if not chrome:
+        sys.exit('Google Chrome not found. Install Chrome, then run this again.')
+    profile = ROOT / '.myntra-profile'; profile.mkdir(exist_ok=True)
+    proc = subprocess.Popen([chrome, f'--user-data-dir={profile}', '--no-first-run', '--no-default-browser-check', '--new-window', PORTAL])
+    print('\nA Chrome window has opened. In it:')
+    print('  1. Sign in to Myntra Ads (Login with Google, or Use Email And Password).')
+    print('  2. Wait until you see the Additional Reports page.')
+    print('  3. CLOSE that Chrome window completely.')
+    input('Then press Enter here... ')
+    try:
+        proc.wait(timeout=20)
+    except Exception:
+        proc.terminate()
+        time.sleep(3)
+
+
+def safe_goto(page, url):
+    try:
+        page.goto(url, wait_until='domcontentloaded', timeout=60000)
+    except Exception:
+        pass            # a redirect (e.g. to the login page) interrupts the load; we check sign-in below
+    page.wait_for_timeout(6000)
+
+
+def signed_in(page):
+    try:
+        r = page.evaluate(JS_POST, [API + 'reporting/getAdditionalReport',
+                          {'ad_account_id': AA, 'business_account_id': BA, 'pagination_context': {'page_number': 1, 'page_size': 1},
+                           'sort_by': [{'field': 'created_on', 'direction': 'SORT_DIRECTION_DESC'}]}, AA, BA])
+        return r['status'] == 200 and '"statusCode":"200"' in r['text'].replace(' ', '')
+    except Exception:
+        return False
+
+
 def open_browser(p, headless):
     profile = ROOT / '.myntra-profile'
     kw = dict(user_data_dir=str(profile), headless=headless, viewport={'width': 1366, 'height': 850}, accept_downloads=True)
@@ -168,18 +216,17 @@ def main():
     ap.add_argument('--skip-reports', action='store_true', help='only refresh campaign/ad-group settings')
     args = ap.parse_args()
 
+    if args.login:
+        manual_login()
+
     with sync_playwright() as p:
-        ctx = open_browser(p, headless=not (args.login or args.show))
+        ctx = open_browser(p, headless=not args.show)
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
-        page.goto(PORTAL, wait_until='domcontentloaded')
-        if args.login:
-            print('\nSign in to Myntra Ads in the browser window (Google or email + password).')
-            input('When you can see the Additional Reports page, press Enter here... ')
-            page.goto(PORTAL, wait_until='domcontentloaded')
-        page.wait_for_timeout(6000)
-        if 'accounts.myntra.com' in page.url or 'login' in page.url:
+        safe_goto(page, PORTAL)
+        if 'advertising.myntra.com' not in page.url or not signed_in(page):
             ctx.close()
-            sys.exit('Not signed in to Myntra Ads. Run:  python fetch_myntra.py --login')
+            sys.exit('Not signed in to Myntra Ads (still on: ' + page.url.split('?')[0] + ').\n'
+                     'Run:  python fetch_myntra.py --login   and sign in, then close that Chrome window before pressing Enter.')
         portal = Portal(page)
 
         day = datetime.now(IST).date() - timedelta(days=1)          # data runs to yesterday
