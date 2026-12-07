@@ -222,7 +222,9 @@ def signed_in(page):
 
 def open_browser(p, headless):
     profile = ROOT / '.myntra-profile'
-    kw = dict(user_data_dir=str(profile), headless=headless, viewport={'width': 1366, 'height': 850}, accept_downloads=True)
+    # Myntra blocks headless browsers, so the daily run uses a real Chrome window placed off-screen
+    args = [] if not headless else ['--window-position=-32000,-32000', '--window-size=1366,850']
+    kw = dict(user_data_dir=str(profile), headless=False, args=args, viewport={'width': 1366, 'height': 850}, accept_downloads=True)
     try:
         return p.chromium.launch_persistent_context(channel='chrome', **kw)   # installed Google Chrome: Google sign-in works better
     except Exception:
