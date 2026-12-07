@@ -54,18 +54,27 @@ class Portal:
     def __init__(self, page):
         self.page = page
 
-    def post(self, path, body):
-        for attempt in range(3):
-            r = self.page.evaluate(JS_POST, [API + path, body, AA, BA])
-            if r['status'] == 200:
-                j = json.loads(r['text'])
-                if str(j.get('status', {}).get('statusCode')) == '200':
-                    return j.get('data') or {}
-                raise RuntimeError(f'{path}: {r["text"][:300]}')
+    def post(self, path, body, attempts=5):
+        last = ''
+        for attempt in range(attempts):
+            try:
+                r = self.page.evaluate(JS_POST, [API + path, body, AA, BA])
+            except Exception as e:           # page hiccup / network blip
+                last = str(e); time.sleep(10 * (attempt + 1)); continue
             if r['status'] in (401, 403):
                 raise SystemExit('Myntra session has expired. Run:  python fetch_myntra.py --login')
-            time.sleep(5 * (attempt + 1))
-        raise RuntimeError(f'{path}: HTTP {r["status"]} {r["text"][:300]}')
+            last = f'HTTP {r["status"]} {r["text"][:300]}'
+            if r['status'] == 200:
+                try:
+                    j = json.loads(r['text'])
+                except ValueError:
+                    j = {}
+                if str(j.get('status', {}).get('statusCode')) == '200':
+                    return j.get('data') or {}
+            # Myntra sometimes answers with a temporary server error: wait and try again
+            log(f'  Myntra error on {path.split("/")[-1]} (try {attempt + 1}/{attempts}), retrying...')
+            time.sleep(10 * (attempt + 1))
+        raise RuntimeError(f'{path}: {last}')
 
     # ---------- reports ----------
     def list_reports(self, pages=2):
@@ -102,12 +111,18 @@ class Portal:
         pending, deadline = dict(jobs), time.time() + timeout_min * 60
         failed = []
         while pending and time.time() < deadline:
-            status = {r['report_id']: r['report_status'] for r in self.list_reports(3)}
+            try:
+                status = {r['report_id']: r['report_status'] for r in self.list_reports(3)}
+            except RuntimeError as e:
+                log('  could not read the report list this time, will retry:', str(e)[:120]); time.sleep(30); continue
             for name, rid in list(pending.items()):
                 st = status.get(rid)
                 if st == 'REPORT_STATUS_COMPLETED':
-                    url = self.post('reporting/getReportDownloadUrl', {'ad_account_id': AA, 'report_id': rid, 'business_account_id': BA})['url']
-                    resp = requests.get(url, timeout=300); resp.raise_for_status()
+                    try:
+                        url = self.post('reporting/getReportDownloadUrl', {'ad_account_id': AA, 'report_id': rid, 'business_account_id': BA})['url']
+                        resp = requests.get(url, timeout=300); resp.raise_for_status()
+                    except Exception as e:
+                        log(f'  download of {name} failed, will retry:', str(e)[:120]); continue
                     (outdir / name).write_bytes(resp.content)
                     log(f'  downloaded {name} ({len(resp.content) / 1e6:.1f} MB)')
                     pending.pop(name)
@@ -182,12 +197,17 @@ def manual_login():
         time.sleep(3)
 
 
-def safe_goto(page, url):
-    try:
-        page.goto(url, wait_until='domcontentloaded', timeout=60000)
-    except Exception:
-        pass            # a redirect (e.g. to the login page) interrupts the load; we check sign-in below
-    page.wait_for_timeout(6000)
+def safe_goto(page, url, tries=4):
+    for i in range(tries):
+        try:
+            page.goto(url, wait_until='domcontentloaded', timeout=60000)
+        except Exception:
+            pass        # a redirect (e.g. to the login page) interrupts the load; we check sign-in below
+        page.wait_for_timeout(6000)
+        if not page.url.startswith('chrome-error'):
+            return
+        log(f'  Myntra page did not load (no connection?) - retrying in {30 * (i + 1)} s')
+        page.wait_for_timeout(30000 * (i + 1))
 
 
 def signed_in(page):
@@ -223,6 +243,9 @@ def main():
         ctx = open_browser(p, headless=not args.show)
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         safe_goto(page, PORTAL)
+        if page.url.startswith('chrome-error'):
+            ctx.close()
+            sys.exit('Could not reach advertising.myntra.com from this PC (no internet, VPN or firewall?). Nothing was fetched; try again later.')
         if 'advertising.myntra.com' not in page.url or not signed_in(page):
             ctx.close()
             sys.exit('Not signed in to Myntra Ads (still on: ' + page.url.split('?')[0] + ').\n'
