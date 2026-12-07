@@ -15,7 +15,7 @@ if errorlevel 1 (
   echo Build failed - nothing published. >> "%LOG%"
   exit /b 1
 )
-git add docs/data changes.csv >> "%LOG%" 2>&1
+git add -A >> "%LOG%" 2>&1
 git commit -m "Daily data update %date%" >> "%LOG%" 2>&1
 git push >> "%LOG%" 2>&1
 echo Done. >> "%LOG%"

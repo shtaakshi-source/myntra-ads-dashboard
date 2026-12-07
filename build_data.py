@@ -3,7 +3,7 @@
 For each input it uses the newest raw folder that has it, so one failed report doesn't blank the dashboard.
 Also reads changes.csv (the team's budget-change log).
 """
-import csv, json
+import csv, json, re, subprocess, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -31,6 +31,106 @@ def dump(name, rows):
 
 def r2(x):
     return round(float(x), 2)
+
+
+PLAN_COLS = {'spend': 'plan_spend', 'clicks': 'plan_clicks', 'units': 'plan_units', 'rev': 'plan_revenue', 'imp': 'plan_impressions'}
+PREV_COLS = {'Ad Spend': 'prev_spend', 'Ad Clicks': 'prev_clicks', 'Ad Units': 'prev_units', 'Ad Sales': 'prev_revenue', 'Ad Impressions': 'prev_impressions'}
+
+
+def read_plan(f):
+    """One plan file -> rows (nh_sku, campaign, adgroup, plan_*). Uses the sheet that has nh_sku/campaign_name/adgroup_name
+    and columns named like 'Dec Spend', 'Dec clicks', 'Dec Units', 'Dec Rev', 'Dec Imp' (any month name)."""
+    if f.suffix.lower() == '.csv':
+        sheets = {'csv': pd.read_csv(f)}
+    else:
+        try:
+            import openpyxl  # noqa: F401
+        except ImportError:
+            subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'openpyxl'], check=False)
+        sheets = pd.read_excel(f, sheet_name=None)
+    for name, df in sheets.items():
+        cols = {str(c).strip(): c for c in df.columns}
+        if not {'nh_sku', 'campaign_name', 'adgroup_name'} <= set(cols):
+            continue
+        ren = {cols['nh_sku']: 'nh_sku', cols['campaign_name']: 'campaign', cols['adgroup_name']: 'adgroup'}
+        if 'infytrix_sub_category' in cols: ren[cols['infytrix_sub_category']] = 'sub_category'
+        for c, orig in cols.items():
+            m = re.fullmatch(r'[A-Za-z]{3}\s+(spend|clicks|units|rev|imp)', c, re.I)
+            if m: ren[orig] = PLAN_COLS[m.group(1).lower()]
+            elif c in PREV_COLS: ren[orig] = PREV_COLS[c]
+        df = df.rename(columns=ren)
+        if 'plan_spend' not in df:
+            continue
+        df = df[df['nh_sku'].notna() & df['adgroup'].notna()].copy()
+        for c in list(PLAN_COLS.values()) + list(PREV_COLS.values()):
+            if c not in df: df[c] = 0
+            bad = pd.to_numeric(df[c], errors='coerce').isna() & df[c].notna()
+            for _, r in df[bad].iterrows():
+                print(f'  ! {f.name}: {r.nh_sku} / {r.adgroup}: "{r[c]}" in {c} is not a number, read as 0')
+            df[c] = pd.to_numeric(df[c], errors='coerce').fillna(0)
+        if 'sub_category' not in df: df['sub_category'] = ''
+        return df
+    print(f'  ! {f.name}: no sheet with nh_sku, campaign_name, adgroup_name and a "<Mon> Spend" column')
+    return None
+
+
+def build_plans(ags, mix):
+    pdir = ROOT / 'plans'
+    files = {}
+    for f in sorted(pdir.glob('*')) if pdir.exists() else []:
+        m = re.match(r'(\d{4}-\d{2})', f.name)
+        if m and f.suffix.lower() in ('.xlsx', '.xls', '.csv') and not f.name.startswith('~$'):
+            files[m.group(1)] = f  # one file per month; the last one alphabetically wins
+    if not files:
+        return []
+    key = lambda c, a: (str(c).strip().lower(), str(a).strip().lower())
+    agk = {key(a['campaign'], a['adgroup']): a for a in ags}
+    styles_of = {a['adgroup_id']: [s for s in a['style_ids'].split(', ') if s] for a in ags}
+    # SKU -> style ID: optional overrides in plans/sku_map.csv (nh_sku,style_id), then learned from ad groups with one SKU and one style
+    sku_style = {}
+    sm = pdir / 'sku_map.csv'
+    if sm.exists():
+        for r in csv.DictReader(sm.open(encoding='utf-8-sig')):
+            if (r.get('nh_sku') or '').strip() and (r.get('style_id') or '').strip():
+                sku_style[r['nh_sku'].strip()] = r['style_id'].strip()
+    out = []
+    frames = {}
+    for month, f in files.items():
+        df = read_plan(f)
+        if df is None: continue
+        df['adgroup_id'] = [agk.get(key(c, a), {}).get('adgroup_id', '') for c, a in zip(df.campaign, df.adgroup)]
+        frames[month] = df
+    learned = {}
+    for df in frames.values():
+        for agid, g in df[df.adgroup_id != ''].groupby('adgroup_id'):
+            skus, sts = set(g.nh_sku), styles_of.get(agid, [])
+            if len(skus) == 1 and len(sts) == 1:
+                learned.setdefault(next(iter(skus)), set()).add(sts[0])
+    for k, v in learned.items():
+        if k not in sku_style and len(v) == 1: sku_style[k] = next(iter(v))
+    # eliminate: in an ad group, if all but one SKU and all but one style are known, the last ones pair up
+    changed = True
+    while changed:
+        changed = False
+        for df in frames.values():
+            for agid, g in df[df.adgroup_id != ''].groupby('adgroup_id'):
+                left_s = [s for s in set(g.nh_sku) if s not in sku_style]
+                used = {sku_style[s] for s in set(g.nh_sku) if s in sku_style}
+                left_t = [t for t in styles_of.get(agid, []) if t not in used]
+                if len(left_s) == 1 and len(left_t) == 1:
+                    sku_style[left_s[0]] = left_t[0]; changed = True
+    for month, df in frames.items():
+        g = df.groupby(['nh_sku', 'campaign', 'adgroup', 'adgroup_id'], as_index=False).agg(
+            {'sub_category': 'first', **{c: 'sum' for c in list(PLAN_COLS.values()) + list(PREV_COLS.values())}})
+        for r in g.itertuples():
+            a = agk.get(key(r.campaign, r.adgroup), {})
+            out.append({'month': month, 'nh_sku': r.nh_sku, 'sub_category': str(r.sub_category if pd.notna(r.sub_category) else ''),
+                        'campaign': str(r.campaign).strip(), 'adgroup': str(r.adgroup).strip(), 'adgroup_id': r.adgroup_id, 'campaign_id': a.get('campaign_id', ''),
+                        'style_id': sku_style.get(r.nh_sku, ''),
+                        **{c: r2(getattr(r, c)) for c in list(PLAN_COLS.values()) + list(PREV_COLS.values())}})
+        miss = sorted({f"{r['campaign']} > {r['adgroup']}" for r in out if r['month'] == month and not r['adgroup_id']})
+        if miss: print(f'  ! plan {month}: not found in Myntra (new or renamed?): ' + '; '.join(miss))
+    return out
 
 
 def main():
@@ -141,6 +241,9 @@ def main():
                        'old_value': (r.get('old_value') or '').strip(), 'new_value': (r.get('new_value') or '').strip(),
                        'by': (r.get('by') or '').strip(), 'note': (r.get('note') or '').strip()})
     dump('budget_changes.json', ch)
+
+    # ---------- monthly plans (plans/YYYY-MM.xlsx or .csv) ----------
+    dump('plan.json', build_plans(ags, mix))
 
     meta = {'updated_at': datetime.now(IST).strftime('%Y-%m-%d %H:%M IST'), 'sources': sources,
             'target_roas': CFG['target_roas'], 'breakeven_roas': CFG['breakeven_roas'], 'team': CFG['team'],

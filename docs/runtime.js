@@ -1,10 +1,10 @@
 // Minimal runtime for the static (GitHub Pages) version of the tracker.
 // Loads docs/data/*.json, keeps the filter state in the URL, and re-runs calculations and drawings on change.
 (function () {
-  const FILES = ['ag_daily', 'adgroups', 'campaigns', 'product_mix', 'keywords', 'search_terms', 'budget_changes'];
+  const FILES = ['ag_daily', 'adgroups', 'campaigns', 'product_mix', 'keywords', 'search_terms', 'budget_changes', 'plan'];
   const CALCS = {}, DRAWS = {}, ONDATA = [], DATA = {}, STATUS = {};
   let MEMO = {};
-  const DEFAULTS = { tab: 'funnel', from: '', to: '', camp: '', ag: '', sku: '', kwwin: '30d', target_roas: 3, breakeven_roas: 2 };
+  const DEFAULTS = { tab: 'funnel', from: '', to: '', camp: '', ag: '', sku: '', kwwin: '30d', pmonth: '', pgroup: 'campaign', target_roas: 3, breakeven_roas: 2 };
   const S = Object.assign({}, DEFAULTS);
   try { const saved = JSON.parse(localStorage.getItem('nh_roas') || '{}'); Object.assign(S, saved); } catch (e) { /* storage blocked */ }
   const NUMERIC = ['target_roas', 'breakeven_roas'];

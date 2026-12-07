@@ -107,6 +107,7 @@ body { margin: 0; background: var(--color-bg); }
   <button role="tab" type="button" data-tab="funnel" aria-selected="true">Daily funnel</button>
   <button role="tab" type="button" data-tab="products" aria-selected="false">Products</button>
   <button role="tab" type="button" data-tab="keywords" aria-selected="false">Keywords</button>
+  <button role="tab" type="button" data-tab="plan" aria-selected="false">Plan vs actual</button>
   <button role="tab" type="button" data-tab="budget" aria-selected="false">Budget &amp; changes</button>
 </nav>
 
@@ -194,6 +195,50 @@ body { margin: 0; background: var(--color-bg); }
     </table></div>
     <p class="muted" data-draw="st_count"></p>
   </div>
+</section>
+
+<!-- ================= PLAN VS ACTUAL ================= -->
+<section class="tab" id="plan" hidden>
+  <div class="row" style="justify-content: space-between;">
+    <div class="row">
+      <div><div class="muted" style="font-size: var(--cds-font-size-caption);">Plan month</div><div class="chips" data-draw="pl_months"></div></div>
+      <div><div class="muted" style="font-size: var(--cds-font-size-caption);">Group by</div><div class="chips">
+        <button type="button" class="chip" data-pgroup="campaign">Campaign</button><button type="button" class="chip" data-pgroup="adgroup">Ad group</button><button type="button" class="chip" data-pgroup="sku">SKU</button></div></div>
+    </div>
+  </div>
+  <p class="sub" data-draw="pl_note">—</p>
+  <div class="tiles" id="plan-kpis">
+    <div class="card tile"><div class="k">Spend to date</div><div class="v dash-skeleton" data-draw="pk_spend" data-source="plan_kpi" data-field="act_spend" data-row="0">—</div><div class="d" data-draw="pk_spend_d"></div></div>
+    <div class="card tile"><div class="k">Spend, projected month end</div><div class="v dash-skeleton" data-draw="pk_proj" data-source="plan_kpi" data-field="proj_spend" data-row="0">—</div><div class="d" data-draw="pk_proj_d"></div></div>
+    <div class="card tile"><div class="k">Revenue to date</div><div class="v dash-skeleton" data-draw="pk_rev" data-source="plan_kpi" data-field="act_revenue" data-row="0">—</div><div class="d" data-draw="pk_rev_d"></div></div>
+    <div class="card tile"><div class="k">Units to date</div><div class="v dash-skeleton" data-draw="pk_units" data-source="plan_kpi" data-field="act_units" data-row="0">—</div><div class="d" data-draw="pk_units_d"></div></div>
+    <div class="card tile"><div class="k">ROAS to date</div><div class="v dash-skeleton" data-draw="pk_roas" data-source="plan_kpi" data-field="act_roas" data-row="0">—</div><div class="d" data-draw="pk_roas_d"></div></div>
+    <div class="card tile"><div class="k">Spend not in the plan</div><div class="v dash-skeleton" data-draw="pk_un" data-source="plan_kpi" data-field="unplanned_spend" data-row="0">—</div><div class="d muted">ad groups / styles with no plan row</div></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content: space-between;"><h3>Running total vs plan</h3><div class="legend"><span><i data-draw="lg_pspend"></i>Spend</span><span><i data-draw="lg_prev"></i>Revenue</span><span><i style="border-top: 2px dashed var(--cds-chart-reference); height: 0;"></i>Plan (spread evenly)</span></div></div>
+    <div class="chartbox" data-draw="pl_chart" data-source="plan_cum"></div>
+  </div>
+
+  <div id="plan-table">
+    <h2 data-draw="pl_title">Plan vs actual</h2>
+    <p class="sub">Pace = actual ÷ plan expected by now (plan × days with data ÷ days in month). 100% = exactly on plan. Click a row to narrow the dashboard to it.</p>
+    <div class="card tw"><table data-source="plan_vs" data-row-key="key">
+      <thead><tr><th data-field="label">Name</th><th class="num" data-field="plan_spend">Plan spend (month)</th><th class="num" data-field="act_spend">Spend to date</th><th class="num" data-field="spend_pace">Spend pace</th><th class="num" data-field="proj_spend">Projected spend</th><th class="num" data-field="plan_revenue">Plan revenue</th><th class="num" data-field="act_revenue">Revenue to date</th><th class="num" data-field="rev_pace">Revenue pace</th><th class="num" data-field="plan_units">Plan units</th><th class="num" data-field="act_units">Units to date</th><th class="num" data-field="units_pace">Units pace</th><th class="num" data-field="act_cpc">CPC actual / plan</th><th class="num" data-field="act_cvr">CVR actual / plan</th><th class="num" data-field="act_roas">ROAS actual / plan</th><th data-field="call">Call</th></tr></thead>
+      <tbody data-draw="t_plan"></tbody>
+    </table></div>
+    <p class="muted" data-draw="pl_foot"></p>
+  </div>
+
+  <details class="card">
+    <summary>Adding next month's plan</summary>
+    <ol>
+      <li>Save the plan workbook in the <b>plans</b> folder of the dashboard folder on the PC, named by month, e.g. <b>2027-01.xlsx</b>. Keep the same layout as December's: a sheet with <i>nh_sku, campaign_name, adgroup_name</i> and the month columns <i>Jan Spend, Jan clicks, Jan Units, Jan Rev, Jan Imp</i>. The Nov-style <i>Ad Spend / Ad Units / Ad Sales</i> columns are read as the previous month.</li>
+      <li>The next morning's update picks it up. Campaign and ad-group names must match Myntra exactly (case doesn't matter). Names that don't match are listed in the update log and show as "not found in Myntra".</li>
+      <li>SKU → style ID is learned from ad groups that have one SKU and one style. For shared ad groups (combs, almond oils), it's set in <b>plans/sku_map.csv</b>. Add a line there for any new SKU that shows "style not mapped".</li>
+    </ol>
+  </details>
 </section>
 
 <!-- ================= BUDGET ================= -->

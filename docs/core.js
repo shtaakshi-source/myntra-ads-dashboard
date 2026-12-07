@@ -396,6 +396,160 @@ dash.calc('kpi', {
   }],
 });
 
+// ---------- plan vs actual (monthly plan from plans/YYYY-MM.xlsx) ----------
+dash.calc('plan_month', {
+  title: 'Plan month',
+  description: 'The plan month picked in the Plan vs actual tab (default: the plan month that contains the latest data day), its length and how many of its days have data.',
+  inputs: ['plan', 'ag_daily'],
+  fn: (plan, daily) => {
+    const months = [...new Set(plan.map((r) => r.month))].sort();
+    const end = daily.reduce((m, r) => (r.date > m ? r.date : m), '');
+    if (!months.length) return [];
+    const want = dash.params().pmonth;
+    const month = months.includes(want) ? want : months.includes(end.slice(0, 7)) ? end.slice(0, 7) : months.filter((m) => m <= end.slice(0, 7)).pop() || months[0];
+    const [y, mo] = month.split('-').map(Number); const dim = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    const last = month + '-' + String(dim).padStart(2, '0');
+    const upto = end < month + '-01' ? null : end > last ? last : end;
+    const elapsed = upto ? Number(upto.slice(8, 10)) : 0;
+    return [{ month, months: months.join(','), days_in_month: dim, elapsed, upto, data_end: end, label: new Date(Date.UTC(y, mo - 1, 1)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }) }];
+  },
+});
+
+// plan rows with their share of actual ad-group numbers for the month (internal; used by the next three calcs)
+dash.calc('plan_rows', {
+  title: 'Plan rows with actuals',
+  description: 'Each plan row (SKU × ad group) for the month with the actual month-to-date numbers allocated to it: the whole ad group if it is the only SKU planned there, otherwise the style ID’s share from the Consolidated Product Report; SKUs without a known style split what is left by planned spend. Ad-group spend not covered by any plan row is returned as “not in plan” rows. Filtered by campaign, ad group and style ID.',
+  inputs: ['plan', 'plan_month', 'ag_daily', 'product_mix', 'adgroups'],
+  fn: (plan, pm, daily, mix, adgroups) => {
+    if (!pm.length) return [];
+    const { month } = pm[0]; const p = dash.params();
+    const M = ['impressions', 'clicks', 'spend', 'units', 'revenue'];
+    const act = {}; const z = () => ({ impressions: 0, clicks: 0, spend: 0, units: 0, revenue: 0 });
+    for (const r of daily) { if (r.date.slice(0, 7) !== month) continue; const o = act[r.adgroup_id] || (act[r.adgroup_id] = z()); for (const k of M) o[k] += +r[k]; }
+    const ag = {}; for (const a of adgroups) ag[a.adgroup_id] = a;
+    const share = {}; for (const m of mix) share[m.adgroup_id + '|' + m.product_id] = m;
+    const rows = plan.filter((r) => r.month === month).map((r) => ({ ...r, act: z(), est: false }));
+    const byAg = {}; for (const r of rows) if (r.adgroup_id) (byAg[r.adgroup_id] || (byAg[r.adgroup_id] = [])).push(r);
+    const out = [];
+    for (const id of new Set([...Object.keys(byAg), ...Object.keys(act)])) {
+      const a = act[id] || z(); const rs = byAg[id] || []; const used = z();
+      if (rs.length === 1 && !(rs[0].style_id && share[id + '|' + rs[0].style_id] && share[id + '|' + rs[0].style_id].products_in_adgroup > 1)) {
+        for (const k of M) { rs[0].act[k] = a[k]; used[k] = a[k]; }
+      } else if (rs.length) {
+        const unk = [];
+        for (const r of rs) {
+          const m = r.style_id && share[id + '|' + r.style_id];
+          if (m) for (const k of M) { r.act[k] = a[k] * m['share_' + k]; used[k] += r.act[k]; } else unk.push(r);
+        }
+        const tp = unk.reduce((s, r) => s + r.plan_spend, 0);
+        for (const r of unk) { r.est = true; const w = tp > 0 ? r.plan_spend / tp : 1 / unk.length; for (const k of M) r.act[k] = (a[k] - used[k]) * w; }
+        if (unk.length) for (const k of M) used[k] = a[k];
+      }
+      const left = {}; let any = false; for (const k of M) { left[k] = a[k] - used[k]; if (Math.abs(left[k]) > 0.5) any = true; }
+      if (any && left.spend > 0.5) {
+        const meta = ag[id] || {};
+        out.push({ month, nh_sku: '', sub_category: '', campaign: meta.campaign || '', adgroup: meta.adgroup || id, adgroup_id: id, campaign_id: meta.campaign_id || '', style_id: '',
+          plan_spend: 0, plan_clicks: 0, plan_units: 0, plan_revenue: 0, plan_impressions: 0, act: left, est: false, unplanned: true });
+      }
+    }
+    return rows.concat(out).filter((r) => (!p.camp || r.campaign_id === p.camp) && (!p.ag || r.adgroup_id === p.ag) && (!p.sku || r.style_id === p.sku));
+  },
+});
+
+const planCall = (o, pace, roas, proas, elapsed) => {
+  if (o.unplanned) return 'Not in plan';
+  if (o.plan_spend <= 0) return o.act_spend > 0 ? 'Spending without a plan' : 'No spend planned';
+  if (pace === null) return 'Month not started';
+  if (o.act_spend < 1) return 'Not spending: check status / budget';
+  if (elapsed < 7) return pace > 115 ? 'Spending ahead of plan (ROAS too early to judge)' : pace < 85 ? 'Spending behind plan (ROAS too early to judge)' : 'Spend on pace (ROAS too early to judge)';
+  const roasOk = roas !== null && proas !== null && roas >= 0.9 * proas;
+  if (pace > 115) return roasOk ? 'Ahead of plan, ROAS holding' : 'Overspending, ROAS below plan: cut bids';
+  if (pace < 85) return roasOk ? 'Behind plan, ROAS good: push limit / bids' : 'Behind plan, ROAS weak: fix before pushing';
+  return roasOk ? 'On track' : 'On pace, ROAS below plan';
+};
+
+dash.calc('plan_vs', {
+  title: 'Plan vs actual',
+  description: 'Plan for the month vs month-to-date actuals, grouped by campaign, ad group or SKU. Expected to date = plan × days with data ÷ days in month; pace = actual ÷ expected; projected = actual ÷ days with data × days in month.',
+  inputs: ['plan_rows', 'plan_month'],
+  fn: (rows, pm) => {
+    if (!pm.length) return [];
+    const { days_in_month: dim, elapsed } = pm[0]; const g = dash.params().pgroup || 'campaign';
+    const by = {};
+    for (const r of rows) {
+      let key, label, sub = '';
+      if (g === 'sku') { key = r.unplanned ? '~unplanned' : r.nh_sku; label = r.unplanned ? 'Not in plan (other ad groups / styles)' : r.nh_sku; sub = r.unplanned ? '' : [r.sub_category, r.style_id ? 'style ' + r.style_id : 'style not mapped'].filter(Boolean).join(' · '); }
+      else if (g === 'adgroup') { key = r.adgroup_id || 'x' + r.campaign + '|' + r.adgroup; label = r.adgroup; sub = r.campaign + (r.adgroup_id ? '' : ' · not found in Myntra'); }
+      else { key = r.campaign_id || 'x' + r.campaign; label = r.campaign; }
+      const o = by[key] || (by[key] = { key, label, sub, campaign_id: r.campaign_id, adgroup_id: g === 'adgroup' ? r.adgroup_id : '', style_id: g === 'sku' ? r.style_id : '', skus: new Set(), est: false, unplanned: true,
+        plan_spend: 0, plan_revenue: 0, plan_units: 0, plan_clicks: 0, act_spend: 0, act_revenue: 0, act_units: 0, act_clicks: 0 });
+      if (!r.unplanned) { o.unplanned = false; o.skus.add(r.nh_sku); }
+      o.est = o.est || r.est;
+      o.plan_spend += r.plan_spend; o.plan_revenue += r.plan_revenue; o.plan_units += r.plan_units; o.plan_clicks += r.plan_clicks;
+      o.act_spend += r.act.spend; o.act_revenue += r.act.revenue; o.act_units += r.act.units; o.act_clicks += r.act.clicks;
+    }
+    const f = elapsed / dim; const r2 = (x) => Math.round(x * 100) / 100;
+    const pace = (a, p) => (elapsed > 0 && p > 0 ? Math.round((a / (p * f)) * 100) : null);
+    return Object.values(by).map((o) => {
+      const roas = o.act_spend > 0 ? r2(o.act_revenue / o.act_spend) : null, proas = o.plan_spend > 0 && o.plan_revenue > 0 ? r2(o.plan_revenue / o.plan_spend) : null;
+      const sp = pace(o.act_spend, o.plan_spend);
+      const row = { key: o.key, label: o.label, sub: o.sub, campaign_id: o.campaign_id, adgroup_id: o.adgroup_id, style_id: o.style_id, skus: o.skus.size, est: o.est, unplanned: o.unplanned,
+        plan_spend: Math.round(o.plan_spend), act_spend: Math.round(o.act_spend), exp_spend: Math.round(o.plan_spend * f), spend_pace: sp, proj_spend: elapsed > 0 ? Math.round((o.act_spend / elapsed) * dim) : null,
+        plan_revenue: Math.round(o.plan_revenue), act_revenue: Math.round(o.act_revenue), rev_pace: pace(o.act_revenue, o.plan_revenue),
+        plan_units: Math.round(o.plan_units), act_units: Math.round(o.act_units), units_pace: pace(o.act_units, o.plan_units),
+        plan_cpc: o.plan_clicks > 0 ? r2(o.plan_spend / o.plan_clicks) : null, act_cpc: o.act_clicks > 0 ? r2(o.act_spend / o.act_clicks) : null,
+        plan_cvr: o.plan_clicks > 0 ? r2((o.plan_units / o.plan_clicks) * 100) : null, act_cvr: o.act_clicks > 0 ? r2((o.act_units / o.act_clicks) * 100) : null,
+        plan_roas: proas, act_roas: roas };
+      row.call = planCall(row, sp, roas, proas, elapsed);
+      return row;
+    }).sort((a, b) => (a.unplanned - b.unplanned) || (b.plan_spend - a.plan_spend) || (b.act_spend - a.act_spend));
+  },
+});
+
+dash.calc('plan_kpi', {
+  title: 'Plan vs actual totals',
+  description: 'Month totals for the selection: plan, expected to date, actual to date and projected month end, for spend, revenue and units; plan and actual ROAS. “Not in plan” spend is ad-group spend no plan row covers.',
+  inputs: ['plan_rows', 'plan_month'],
+  fn: (rows, pm) => {
+    if (!pm.length) return [];
+    const { days_in_month: dim, elapsed } = pm[0]; const f = elapsed / dim;
+    const t = { ps: 0, pr: 0, pu: 0, as: 0, ar: 0, au: 0, un: 0 };
+    for (const r of rows) { t.ps += r.plan_spend; t.pr += r.plan_revenue; t.pu += r.plan_units; t.as += r.act.spend; t.ar += r.act.revenue; t.au += r.act.units; if (r.unplanned) t.un += r.act.spend; }
+    const proj = (a) => (elapsed > 0 ? Math.round((a / elapsed) * dim) : null);
+    const pace = (a, p) => (elapsed > 0 && p > 0 ? Math.round((a / (p * f)) * 100) : null);
+    return [{ plan_spend: Math.round(t.ps), exp_spend: Math.round(t.ps * f), act_spend: Math.round(t.as), spend_pace: pace(t.as, t.ps), proj_spend: proj(t.as),
+      plan_revenue: Math.round(t.pr), exp_revenue: Math.round(t.pr * f), act_revenue: Math.round(t.ar), rev_pace: pace(t.ar, t.pr), proj_revenue: proj(t.ar),
+      plan_units: Math.round(t.pu), exp_units: Math.round(t.pu * f), act_units: Math.round(t.au), units_pace: pace(t.au, t.pu), proj_units: proj(t.au),
+      plan_roas: t.ps > 0 ? Math.round((t.pr / t.ps) * 100) / 100 : null, act_roas: t.as > 0 ? Math.round((t.ar / t.as) * 100) / 100 : null, unplanned_spend: Math.round(t.un) }];
+  },
+});
+
+dash.calc('plan_cum', {
+  title: 'Cumulative spend and revenue vs plan',
+  description: 'Running total of actual spend and revenue through the month for the selection, with the plan spread evenly across the days of the month.',
+  inputs: ['ag_daily', 'plan_rows', 'plan_month'],
+  fn: (daily, rows, pm) => {
+    if (!pm.length) return [];
+    const { month, days_in_month: dim, elapsed } = pm[0]; const p = dash.params();
+    const ps = rows.reduce((s, r) => s + r.plan_spend, 0), pr = rows.reduce((s, r) => s + r.plan_revenue, 0);
+    // share of each ad group's actuals that belongs to the selection (1 unless filtered to a style ID)
+    const w = {}; for (const r of rows) { if (!r.adgroup_id) continue; const o = w[r.adgroup_id] || (w[r.adgroup_id] = { s: 0, r: 0 }); o.s += r.act.spend; o.r += r.act.revenue; }
+    const tot = {}; for (const d of daily) { if (d.date.slice(0, 7) !== month || !w[d.adgroup_id]) continue; const o = tot[d.adgroup_id] || (tot[d.adgroup_id] = { s: 0, r: 0 }); o.s += +d.spend; o.r += +d.revenue; }
+    const day = {}; for (const d of daily) {
+      if (d.date.slice(0, 7) !== month || !w[d.adgroup_id]) continue;
+      const fs = tot[d.adgroup_id].s > 0 ? w[d.adgroup_id].s / tot[d.adgroup_id].s : 0, fr = tot[d.adgroup_id].r > 0 ? w[d.adgroup_id].r / tot[d.adgroup_id].r : fs;
+      const o = day[d.date] || (day[d.date] = { s: 0, r: 0 }); o.s += +d.spend * fs; o.r += +d.revenue * fr;
+    }
+    const out = []; let cs = 0, cr = 0;
+    for (let i = 1; i <= dim; i++) {
+      const date = month + '-' + String(i).padStart(2, '0'); const has = i <= elapsed;
+      if (has && day[date]) { cs += day[date].s; cr += day[date].r; }
+      out.push({ date, plan_spend: Math.round((ps * i) / dim), plan_revenue: Math.round((pr * i) / dim), spend: has ? Math.round(cs) : null, revenue: has ? Math.round(cr) : null });
+    }
+    return out;
+  },
+});
+
 // ---------- helpers for drawings ----------
 window.NH = {
   inr: (v) => (v === null || v === undefined || isNaN(v) ? '—' : '₹' + Math.round(v).toLocaleString('en-IN')),

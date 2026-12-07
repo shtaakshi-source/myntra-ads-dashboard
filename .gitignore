@@ -5,3 +5,5 @@ raw/
 logs/
 __pycache__/
 *.pyc
+# Excel lock files
+~$*

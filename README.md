@@ -73,3 +73,8 @@ On the dashboard, **Budget & changes → Log a budget change** builds this line 
 - **GitHub Enterprise Cloud:** set Pages visibility to Private (Settings → Pages).
 - **Cloudflare Pages + Cloudflare Access (free for small teams):** deploy the `docs/` folder and allow only `@nathabit.in` emails.
 - **Keep it local:** open `docs/index.html` through a local server (`python -m http.server -d docs`) and skip publishing.
+
+## Monthly plan (Plan vs actual tab)
+
+Put each month's plan in `plans/`, named `YYYY-MM.xlsx` (e.g. `plans/2027-01.xlsx`). The sheet needs `nh_sku`, `campaign_name`, `adgroup_name` and the month columns (`Jan Spend`, `Jan clicks`, `Jan Units`, `Jan Rev`, `Jan Imp`). The next daily run publishes it.
+SKU → style ID is learned from single-SKU ad groups; for shared ad groups add `nh_sku,style_id` lines to `plans/sku_map.csv`.

@@ -20,7 +20,7 @@ const showTab = (name) => {
   dash.setLink(name);
 };
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
-{ const h = dash.params().tab; if (['funnel', 'products', 'keywords', 'budget'].includes(h)) showTab(h); }
+{ const h = dash.params().tab; if (['funnel', 'products', 'keywords', 'plan', 'budget'].includes(h)) showTab(h); }
 
 // ---------- period controls ----------
 const setRange = (from, to) => dash.setParams({ from, to });
@@ -315,4 +315,111 @@ dash.draw('t_stops', (tb) => {
     NH.td(tr, x.campaign); NH.td(tr, NH.day(x.from)); NH.td(tr, NH.day(x.to)); NH.td(tr, String(x.days), 'num');
     NH.td(tr, NH.inr(x.rev_day_before), 'num'); NH.td(tr, NH.inr(x.est_lost), 'num'); NH.td(tr, NH.inr(x.rev_day_after), 'num'); NH.td(tr, NH.x1(x.roas_before), 'num'); NH.td(tr, NH.x1(x.roas_after), 'num');
   }
+});
+
+// ---------- plan vs actual ----------
+document.querySelectorAll('[data-pgroup]').forEach((b) => b.addEventListener('click', () => dash.setParams({ pgroup: b.dataset.pgroup })));
+dash.onData(() => { document.querySelectorAll('[data-pgroup]').forEach((b) => b.setAttribute('aria-pressed', String((P().pgroup || 'campaign') === b.dataset.pgroup))); });
+const PM = () => { const r = dash.data('plan_month'); return r.status === 'ok' && r.data[0] ? r.data[0] : null; };
+dash.draw('pl_months', (el) => {
+  const pm = PM(); el.replaceChildren(); if (!pm) return;
+  for (const m of pm.months.split(',')) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip';
+    b.textContent = new Date(m + '-01T00:00:00Z').toLocaleString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+    b.setAttribute('aria-pressed', String(m === pm.month)); b.onclick = () => dash.setParams({ pmonth: m }); el.appendChild(b);
+  }
+});
+dash.draw('pl_note', (el) => {
+  const st = dash.data('plan').status;
+  if (st === 'missing') { el.textContent = 'No plan loaded yet. Put the month’s plan in the plans folder (see “Adding next month’s plan” below).'; return; }
+  const pm = PM(); if (!pm) { el.textContent = NH.state(st) || 'No plan rows.'; return; }
+  const p = P(); const ags = dash.data('adgroups').data || [];
+  const a = ags.find((x) => x.adgroup_id === p.ag), c = ags.find((x) => x.campaign_id === p.camp);
+  const sel = a ? a.campaign + ' › ' + a.adgroup : c ? c.campaign : 'whole account';
+  el.textContent = pm.label + ' plan · ' + sel + (p.sku ? ' · style ' + p.sku : '') + '. ' +
+    (pm.elapsed ? 'Data for ' + pm.elapsed + ' of ' + pm.days_in_month + ' days (to ' + NH.day(pm.upto) + '), so “expected by now” is ' + Math.round((pm.elapsed / pm.days_in_month) * 100) + '% of the month’s plan. ' : 'No data for this month yet. ') +
+    'The date filter at the top doesn’t apply here; campaign, ad group and style ID do. Revenue for the last ~7 days is still filling in, so revenue pace and ROAS read low early in the month.';
+});
+const paceCls = (v, up = true) => (v === null ? 'muted' : v >= 115 ? (up ? 'good' : 'bad') : v < 85 ? (up ? 'bad' : 'warn') : '');
+const ptile = (name, field, fmt, sub) => {
+  dash.draw(name, (el) => { const k = dash.data('plan_kpi'); if (k.status !== 'loading') el.classList.remove('dash-skeleton'); el.textContent = k.status === 'ok' && k.data[0] ? fmt(k.data[0][field]) : k.status === 'missing' ? '—' : NH.state(k.status) || '—'; });
+  dash.draw(name + '_d', (el) => { const k = dash.data('plan_kpi'); if (k.status !== 'ok' || !k.data[0]) { el.textContent = ''; return; } sub(el, k.data[0]); });
+};
+const paceText = (el, pace, exp, plan, fmt, up = true) => { el.className = 'd ' + paceCls(pace, up); el.textContent = (pace === null ? '' : pace + '% of plan to date · ') + 'plan ' + fmt(exp) + ' by now, ' + fmt(plan) + ' month'; };
+ptile('pk_spend', 'act_spend', NH.inr, (el, k) => paceText(el, k.spend_pace, k.exp_spend, k.plan_spend, NH.inr, false));
+ptile('pk_proj', 'proj_spend', NH.inr, (el, k) => { const d = k.proj_spend === null ? null : NH.pct(k.proj_spend, k.plan_spend); el.className = 'd ' + (d === null ? 'muted' : Math.abs(d) <= 10 ? 'muted' : d > 0 ? 'bad' : 'warn'); el.textContent = (d === null ? '' : (d > 0 ? '+' : '') + d + '% vs ') + 'plan ' + NH.inr(k.plan_spend); });
+ptile('pk_rev', 'act_revenue', NH.inr, (el, k) => paceText(el, k.rev_pace, k.exp_revenue, k.plan_revenue, NH.inr));
+ptile('pk_units', 'act_units', NH.num, (el, k) => paceText(el, k.units_pace, k.exp_units, k.plan_units, NH.num));
+ptile('pk_roas', 'act_roas', NH.x, (el, k) => { el.className = 'd ' + (k.act_roas === null || k.plan_roas === null ? 'muted' : k.act_roas >= k.plan_roas ? 'good' : k.act_roas < 0.8 * k.plan_roas ? 'bad' : 'warn'); el.textContent = 'plan ' + NH.x(k.plan_roas); });
+ptile('pk_un', 'unplanned_spend', NH.inr, () => {});
+dash.draw('pl_title', (el) => { const g = P().pgroup || 'campaign'; el.textContent = 'Plan vs actual by ' + (g === 'sku' ? 'SKU' : g === 'adgroup' ? 'ad group' : 'campaign'); });
+const planCls = (c) => (/cut bids|weak|Not spending|without a plan/.test(c) ? 'pill bad' : /push|below plan|ahead of plan \(|behind plan \(/.test(c) ? 'pill warn' : c === 'On track' || /holding/.test(c) ? 'good' : 'muted');
+dash.draw('t_plan', (tb) => {
+  const f = dash.data('plan_vs');
+  if (f.status === 'missing') { NH.msg(tb, 'No plan loaded yet.', 15); return; }
+  if (f.status !== 'ok') { NH.msg(tb, NH.state(f.status), 15); return; }
+  tb.replaceChildren(); if (!f.data.length) { NH.msg(tb, 'No plan rows or spend for this selection.', 15); return; }
+  const g = P().pgroup || 'campaign';
+  const pair = (a, b, fmt) => fmt(a) + ' / ' + fmt(b);
+  for (const x of f.data) {
+    const tr = tb.insertRow(); tr.dataset.key = x.key; tr.className = 'click' + (x.unplanned ? ' muted' : '');
+    const n = NH.td(tr, x.label + (x.est ? ' *' : '')); if (x.sub) { const s = document.createElement('div'); s.className = 'muted'; s.textContent = x.sub; n.appendChild(s); }
+    if (x.est) n.title = 'Shares an ad group with other SKUs and has no style ID mapped: actuals split by planned spend.';
+    NH.td(tr, x.unplanned ? '—' : NH.inr(x.plan_spend), 'num'); NH.td(tr, NH.inr(x.act_spend), 'num');
+    NH.td(tr, NH.pc0(x.spend_pace), 'num ' + paceCls(x.spend_pace, false)); NH.td(tr, NH.inr(x.proj_spend), 'num muted');
+    NH.td(tr, x.unplanned ? '—' : NH.inr(x.plan_revenue), 'num'); NH.td(tr, NH.inr(x.act_revenue), 'num'); NH.td(tr, NH.pc0(x.rev_pace), 'num ' + paceCls(x.rev_pace));
+    NH.td(tr, x.unplanned ? '—' : NH.num(x.plan_units), 'num'); NH.td(tr, NH.num(x.act_units), 'num'); NH.td(tr, NH.pc0(x.units_pace), 'num ' + paceCls(x.units_pace));
+    NH.td(tr, pair(x.act_cpc, x.plan_cpc, NH.rs2), 'num'); NH.td(tr, pair(x.act_cvr, x.plan_cvr, NH.pc), 'num');
+    const r = NH.td(tr, pair(x.act_roas, x.plan_roas, NH.x), 'num'); if (x.act_roas !== null && x.plan_roas !== null) r.classList.add(x.act_roas >= x.plan_roas ? 'good' : x.act_roas < 0.8 * x.plan_roas ? 'bad' : 'warn');
+    NH.pill(NH.td(tr, ""), x.call, planCls(x.call));
+    tr.addEventListener('click', () => {
+      if (g === 'campaign' && x.campaign_id) dash.setParams({ camp: x.campaign_id, ag: '', pgroup: 'adgroup' });
+      else if (g === 'adgroup' && x.adgroup_id) dash.setParams({ camp: x.campaign_id, ag: x.adgroup_id, pgroup: 'sku' });
+      else if (g === 'sku' && x.style_id) dash.setParams({ sku: x.style_id });
+    });
+  }
+});
+dash.draw('pl_foot', (el) => {
+  const f = dash.data('plan_vs'); if (f.status !== 'ok') { el.textContent = ''; return; }
+  const est = f.data.filter((x) => x.est).length;
+  const nf = (dash.data('plan').data || []).filter((r) => r.month === (PM() || {}).month && !r.adgroup_id);
+  const bits = [];
+  if (est) bits.push('* actuals split by planned spend (SKU shares an ad group and has no style ID mapped).');
+  if (nf.length) bits.push('Not found in Myntra (new or renamed): ' + [...new Set(nf.map((r) => r.campaign + ' › ' + r.adgroup))].join('; ') + '.');
+  el.textContent = bits.join(' ');
+});
+dash.draw('lg_pspend', (el) => { el.style.background = dash.colors[1]; });
+dash.draw('lg_prev', (el) => { el.style.background = dash.colors[0]; });
+dash.draw('pl_chart', (box) => {
+  const f = dash.data('plan_cum'); box.replaceChildren();
+  if (f.status !== 'ok' || !f.data.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = f.status === 'missing' ? 'No plan loaded yet.' : NH.state(f.status) || 'No plan for this selection.'; box.appendChild(p); return; }
+  const rows = f.data.map((r) => ({ ...r, t: new Date(r.date + 'T00:00:00Z') }));
+  const W = box.clientWidth || 600, H = 260, m = { t: 12, r: 26, b: 26, l: 64 };
+  const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.t)).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => Math.max(r.plan_revenue, r.plan_spend, r.revenue || 0, r.spend || 0)) || 1]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Running total of spend and revenue this month against the plan');
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 90))).tickFormat(d3.utcFormat('%-d %b'))).call((g) => g.selectAll('line,path').style('stroke', 'var(--cds-chart-axis)'));
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => '₹' + d3.format('~s')(v).replace('k', 'K').replace('M', 'M'))).call((g) => g.selectAll('line,path').style('stroke', 'var(--cds-chart-axis)'));
+  const has = rows.filter((r) => r.spend !== null);
+  for (const [pk, ak, c] of [['plan_revenue', 'revenue', dash.colors[0]], ['plan_spend', 'spend', dash.colors[1]]]) {
+    svg.append('path').datum(rows).attr('d', d3.line().x((r) => x(r.t)).y((r) => y(r[pk]))).style('fill', 'none').style('stroke', c).style('stroke-width', 1.5).style('stroke-dasharray', '5 4').style('opacity', 0.7);
+    if (has.length) {
+      svg.append('path').datum(has).attr('d', d3.line().x((r) => x(r.t)).y((r) => y(r[ak]))).style('fill', 'none').style('stroke', c).style('stroke-width', 2.5);
+      svg.append('g').selectAll('circle').data(has).join('circle').attr('cx', (r) => x(r.t)).attr('cy', (r) => y(r[ak])).attr('r', 2.5).style('fill', c);
+    }
+  }
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; box.appendChild(tip);
+  const guide = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-axis)').style('opacity', 0);
+  const bis = d3.bisector((r) => r.t).center;
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [px] = d3.pointer(ev); const r = rows[bis(rows, x.invert(px))]; if (!r) return;
+      guide.attr('x1', x(r.t)).attr('x2', x(r.t)).style('opacity', 1); tip.replaceChildren();
+      const lines = [NH.dayw(r.date) + ' · running total'];
+      lines.push('Spend ' + (r.spend === null ? '—' : NH.inr(r.spend)) + ' · plan ' + NH.inr(r.plan_spend));
+      lines.push('Revenue ' + (r.revenue === null ? '—' : NH.inr(r.revenue)) + ' · plan ' + NH.inr(r.plan_revenue));
+      for (const s of lines) { const d = document.createElement('div'); d.textContent = s; tip.appendChild(d); }
+      tip.hidden = false; const tw = tip.offsetWidth; let left = x(r.t) + 10; if (left + tw > W) left = x(r.t) - tw - 10; tip.style.left = Math.max(0, left) + 'px'; tip.style.top = m.t + 'px';
+    })
+    .on('pointerleave', () => { tip.hidden = true; guide.style('opacity', 0); });
 });
