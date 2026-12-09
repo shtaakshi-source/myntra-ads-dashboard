@@ -133,6 +133,75 @@ def build_plans(ags, mix):
     return out
 
 
+# ---------- settings history: detect bid / limit / budget / status changes between update runs ----------
+HIST = ROOT / 'history' / 'settings'
+
+
+def settings_snapshot(day_dir):
+    """Compact per-ad-group and per-campaign settings from one raw folder (None if the folder has no settings files)."""
+    fa, fc = day_dir / 'adgroups.json', day_dir / 'campaigns.json'
+    if not fa.exists():
+        return None
+    snap = {'ag': {}, 'camp': {}}
+    for a in json.loads(fa.read_text()):
+        bids = {x.get('placement'): x.get('bid_amount') for x in a.get('placementBids') or []}
+        b = a.get('ad_group_budget') or {}
+        snap['ag'][a['ad_group_id']] = {'name': a.get('ad_group_name', ''), 'campaign_id': a.get('campaign_id', ''),
+                                         'max_cpc': a.get('cpc'), 'search_bid': bids.get('SEARCH'), 'top_bid': bids.get('TOP_OF_SEARCH'),
+                                         'daily_limit': a.get('daily_limit'), 'budget': b.get('budget'),
+                                         'status': str(a.get('ad_group_status', '')).replace('ADGROUP_STATUS_', '')}
+    if fc.exists():
+        for c in json.loads(fc.read_text()):
+            b = c.get('budget_details') or {}
+            snap['camp'][c['campaign_id']] = {'name': c.get('campaign_name', ''), 'budget': b.get('budget'), 'status': str(c.get('campaign_status', ''))}
+    return snap
+
+
+QUIET_STATUS = {'LIVE', 'DAILY_BUDGET_MET', 'CAMPAIGN_BUDGET_EXHAUSTED', 'BUDGET_EXHAUSTED', 'ADGROUP_BUDGET_EXHAUSTED'}  # budget hits, not decisions
+
+
+def build_settings_changes(cname, names_c):
+    """Save a compact settings snapshot per update day (history/settings/<day>.json, kept in git) and diff consecutive days."""
+    HIST.mkdir(parents=True, exist_ok=True)
+    for d in sorted(RAW.iterdir()) if RAW.exists() else []:
+        if d.is_dir() and re.fullmatch(r'\d{4}-\d{2}-\d{2}', d.name):
+            snap = settings_snapshot(d)
+            if snap:
+                (HIST / f'{d.name}.json').write_text(json.dumps(snap, separators=(',', ':')))
+    days = sorted(f.stem for f in HIST.glob('*.json'))
+    out = []
+    for d1, d2 in zip(days, days[1:]):
+        a, b = json.loads((HIST / f'{d1}.json').read_text()), json.loads((HIST / f'{d2}.json').read_text())
+        for i, q in b['ag'].items():
+            p = a['ag'].get(i)
+            if not p:
+                continue
+            ch = []
+            for f, label in (('search_bid', 'Bid'), ('max_cpc', 'Max CPC'), ('daily_limit', 'Daily limit'), ('budget', 'Ad-group budget')):
+                if p.get(f) != q.get(f) and p.get(f) is not None and q.get(f) is not None:
+                    ch.append({'field': label, 'old': p[f], 'new': q[f]})
+            if p['status'] != q['status'] and not (p['status'] in QUIET_STATUS and q['status'] in QUIET_STATUS):
+                ch.append({'field': 'Status', 'old': p['status'].replace('_', ' ').title(), 'new': q['status'].replace('_', ' ').title()})
+            if ch:
+                cid = q.get('campaign_id', '')
+                out.append({'id': f'{d2}|{i}', 'level': 'adgroup', 'seen_before': d1, 'seen_after': d2, 'adgroup_id': i, 'adgroup': q['name'],
+                            'campaign_id': cid, 'campaign': cname.get(cid, names_c.get(cid, cid)), 'changes': ch})
+        for i, q in b['camp'].items():
+            p = a['camp'].get(i)
+            if not p:
+                continue
+            ch = []
+            if p.get('budget') != q.get('budget') and p.get('budget') is not None and q.get('budget') is not None:
+                ch.append({'field': 'Total budget', 'old': p['budget'], 'new': q['budget']})
+            if p['status'] != q['status'] and not (p['status'] in QUIET_STATUS and q['status'] in QUIET_STATUS):
+                ch.append({'field': 'Status', 'old': p['status'].replace('_', ' ').title(), 'new': q['status'].replace('_', ' ').title()})
+            if ch:
+                out.append({'id': f'{d2}|{i}', 'level': 'campaign', 'seen_before': d1, 'seen_after': d2, 'adgroup_id': '', 'adgroup': '',
+                            'campaign_id': i, 'campaign': cname.get(i, q['name']), 'changes': ch})
+    print(f'  settings history: {len(days)} snapshots, {len(out)} changes detected')
+    return out
+
+
 def main():
     sources = {}
 
@@ -241,6 +310,9 @@ def main():
                        'old_value': (r.get('old_value') or '').strip(), 'new_value': (r.get('new_value') or '').strip(),
                        'by': (r.get('by') or '').strip(), 'note': (r.get('note') or '').strip()})
     dump('budget_changes.json', ch)
+
+    # ---------- changes detected from settings snapshots ----------
+    dump('settings_changes.json', build_settings_changes(cname, names_c))
 
     # ---------- monthly plans (plans/YYYY-MM.xlsx or .csv) ----------
     dump('plan.json', build_plans(ags, mix))

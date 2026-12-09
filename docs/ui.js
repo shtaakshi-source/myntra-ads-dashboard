@@ -20,7 +20,9 @@ const showTab = (name) => {
   dash.setLink(name);
 };
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
-{ const h = dash.params().tab; if (['funnel', 'products', 'keywords', 'plan', 'budget'].includes(h)) showTab(h); }
+NH.go = (name) => { showTab(name); window.scrollTo({ top: 0 }); };
+{ const h = dash.params().tab; if (['overview', 'funnel', 'products', 'keywords', 'plan', 'budget', 'changes'].includes(h)) showTab(h); else showTab('overview'); }
+dash.onData(() => { const p = P(); document.querySelectorAll('#focusbar').forEach((el) => { el.hidden = !(p.camp || p.ag || p.sku); }); });
 
 // ---------- period controls ----------
 const setRange = (from, to) => dash.setParams({ from, to });
@@ -94,28 +96,36 @@ tile('k_cpc', 'cpc', NH.rs2, false); tile('k_units', 'units', NH.num); tile('k_c
 dash.draw('kp_prev', (el) => { const k = dash.data('funnel_kpi'); el.textContent = ok('funnel_kpi') ? NH.day(k.data[0].prev_from) + '–' + NH.day(k.data[0].prev_to) : '—'; });
 
 // ---------- funnel table ----------
+const openCamps = new Set();
 const fcells = (tr, x) => {
-  NH.td(tr, x.status || ''); NH.td(tr, x.daily_limit ? NH.inr(x.daily_limit) : '—', 'num'); NH.td(tr, NH.inr(x.avg_spend_day), 'num');
-  const u = NH.td(tr, NH.pc0(x.limit_use), 'num'); if (x.limit_use !== null) u.classList.add(x.limit_use >= 90 ? 'bad' : x.limit_use >= 70 ? 'warn' : 'muted');
-  NH.td(tr, x.days_at_limit === null ? '' : String(x.days_at_limit), 'num');
-  NH.td(tr, NH.num(x.impressions), 'num'); NH.td(tr, NH.num(x.clicks), 'num'); NH.td(tr, NH.pc(x.ctr), 'num'); NH.td(tr, NH.rs2(x.cpc), 'num');
-  NH.td(tr, NH.inr(x.spend), 'num'); NH.td(tr, NH.num(x.units), 'num'); NH.td(tr, NH.pc(x.cvr), 'num'); NH.td(tr, NH.inr(x.revenue), 'num');
-  const r = NH.td(tr, NH.x(x.roas), 'num'); const p = P(); if (x.roas !== null) r.classList.add(x.roas >= Number(p.target_roas ?? 3) ? 'good' : x.roas < Number(p.breakeven_roas ?? 2) ? 'bad' : 'muted');
+  NH.td(tr, x.status || '', 'muted');
+  NH.td(tr, NH.inr(x.spend), 'num'); NH.td(tr, NH.num(x.impressions), 'num'); NH.td(tr, NH.pc(x.ctr), 'num'); NH.td(tr, NH.num(x.clicks), 'num'); NH.td(tr, NH.rs2(x.cpc), 'num');
+  NH.td(tr, NH.num(x.units), 'num'); NH.td(tr, NH.pc(x.cvr), 'num'); NH.td(tr, NH.inr(x.revenue), 'num');
+  NH.roasCell(tr, x.roas);
+  const u = NH.td(tr, x.limit_use === null || x.limit_use === undefined ? '' : NH.pc0(x.limit_use), 'num'); if (x.limit_use !== null && x.limit_use !== undefined) u.classList.add(x.limit_use >= 90 ? 'bad' : x.limit_use >= 70 ? 'warn' : 'muted');
 };
+const focusBtn = (td, params) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.textContent = 'Focus'; b.onclick = (e) => { e.stopPropagation(); dash.setParams(params); }; td.appendChild(b); };
 dash.draw('t_funnel', (tb) => {
-  const f = dash.data('funnel'); if (f.status !== 'ok') { NH.msg(tb, NH.state(f.status), 15); return; }
-  tb.replaceChildren(); if (!f.data.length) { NH.msg(tb, 'No spend in this period for this selection.', 15); return; }
+  const f = dash.data('funnel'); if (f.status !== 'ok') { NH.msg(tb, NH.state(f.status), 12); return; }
+  tb.replaceChildren(); if (!f.data.length) { NH.msg(tb, 'No spend in this period for this selection.', 12); return; }
   const camps = f.data.filter((x) => x.level === 'campaign').sort((a, b) => b.spend - a.spend);
+  const auto = camps.length === 1 || P().camp;
   for (const c of camps) {
-    const tr = tb.insertRow(); tr.dataset.key = c.key; tr.className = 'lvl-c click'; NH.td(tr, c.campaign); fcells(tr, c);
-    tr.addEventListener('click', () => dash.setParams({ camp: c.campaign_id, ag: '' }));
+    const open = auto || openCamps.has(c.campaign_id);
+    const tr = tb.insertRow(); tr.dataset.key = c.key; tr.className = 'lvl-c click' + (open ? ' open' : '');
+    const n = NH.td(tr, ''); const tw = document.createElement('span'); tw.className = 'twisty'; tw.textContent = '▸'; n.append(tw, document.createTextNode(c.campaign)); focusBtn(n, { camp: c.campaign_id, ag: '' });
+    fcells(tr, c);
+    tr.addEventListener('click', () => { if (openCamps.has(c.campaign_id)) openCamps.delete(c.campaign_id); else openCamps.add(c.campaign_id); dash.draw('t_funnel'); });
+    if (!open) continue;
     for (const a of f.data.filter((x) => x.level === 'adgroup' && x.campaign_id === c.campaign_id).sort((x, y) => y.spend - x.spend)) {
       const t2 = tb.insertRow(); t2.dataset.key = a.key; t2.className = 'lvl-a click' + (P().ag === a.adgroup_id ? ' sel' : '');
-      const n = NH.td(t2, a.adgroup); n.title = a.targeting + (a.style_ids ? ' · style ' + a.style_ids : ''); fcells(t2, a);
+      const n2 = NH.td(t2, a.adgroup); n2.title = a.targeting + (a.style_ids ? ' · style ' + a.style_ids : ''); focusBtn(n2, { camp: a.campaign_id, ag: a.adgroup_id }); fcells(t2, a);
       t2.addEventListener('click', () => dash.setParams({ camp: a.campaign_id, ag: a.adgroup_id }));
     }
   }
 });
+document.querySelectorAll('#exp_all').forEach((b) => b.addEventListener('click', () => { for (const x of dash.data('funnel').data || []) if (x.level === 'campaign') openCamps.add(x.campaign_id); dash.draw('t_funnel'); }));
+document.querySelectorAll('#col_all').forEach((b) => b.addEventListener('click', () => { openCamps.clear(); dash.draw('t_funnel'); }));
 dash.draw('dd_label', (el) => {
   const p = P(); const ags = dash.data('adgroups').data || [];
   const a = ags.find((x) => x.adgroup_id === p.ag), c = ags.find((x) => x.campaign_id === p.camp);
@@ -244,29 +254,33 @@ document.querySelectorAll('#p_breakeven').forEach((i) => { i.value = P().breakev
 const bk = (name, f) => dash.draw(name, (el) => { const k = dash.data('kpi'); if (k.status !== 'loading') el.classList.remove('dash-skeleton'); el.textContent = k.status === 'ok' && k.data[0] ? f(k.data[0]) : '—'; });
 bk('b_risk', (k) => String(k.at_risk)); bk('b_agrisk', (k) => String(k.ag_at_risk)); bk('b_capped', (k) => String(k.capped)); bk('b_lost', (k) => NH.inr(k.lost));
 dash.draw('snap_date', (el) => { const a = dash.data('adgroups'); el.textContent = ok('adgroups') && a.data[0] ? NH.day(a.data[0].as_of) : '—'; });
-const actCls = (a) => (/^Top up now|^Out of budget: top up$|raise limit/.test(a) ? 'pill bad' : /this week|Under-spending/.test(a) ? 'pill warn' : a === 'OK' ? 'muted' : 'pill');
+const actCls = (a) => (/let it run out|below break-even/.test(a) ? 'pill' : /^Top up now|^Out of budget: top up$|raise limit/.test(a) ? 'pill bad' : /this week|Under-spending/.test(a) ? 'pill warn' : a === 'OK' ? 'muted' : 'pill');
 dash.draw('t_agb', (tb) => {
   const f = dash.data('ag_budget'); if (f.status !== 'ok') { NH.msg(tb, NH.state(f.status), 11); return; }
   const o = (x) => (x.status === 'Budget Exhausted' ? -2 : /raise limit/.test(x.action) ? -1 : x.days_left === null ? 1e5 : x.days_left);
   tb.replaceChildren();
-  for (const x of f.data.slice().sort((a, b) => o(a) - o(b))) {
+  const rows = f.data.slice().sort((a, b) => o(a) - o(b)).filter((x) => P().bshow === 'all' || x.action !== 'OK');
+  if (!rows.length) { NH.msg(tb, 'No ad group needs a budget action right now.', 11); return; }
+  for (const x of rows) {
     const tr = tb.insertRow(); tr.dataset.key = x.adgroup_id;
     NH.td(tr, x.adgroup); NH.td(tr, x.campaign); NH.td(tr, NH.inr(x.daily_limit), 'num'); NH.td(tr, NH.inr(x.avg_spend7), 'num');
     const u = NH.td(tr, NH.pc0(x.limit_use), 'num'); if (x.limit_use !== null) u.classList.add(x.limit_use >= 90 ? 'bad' : x.limit_use >= 70 ? 'warn' : 'muted');
-    NH.td(tr, String(x.days_at_limit7), 'num'); NH.td(tr, NH.inr(x.adgroup_balance), 'num'); NH.td(tr, NH.inr(x.campaign_balance), 'num');
+    NH.td(tr, String(x.days_at_limit7), 'num'); const bl = NH.td(tr, NH.inr(Math.min(x.adgroup_balance, x.campaign_balance ?? x.adgroup_balance)), 'num'); bl.title = 'Ad group ' + NH.inr(x.adgroup_balance) + ' · campaign ' + NH.inr(x.campaign_balance);
     const d = NH.td(tr, x.days_left === null ? '—' : x.days_left.toFixed(1), 'num'); if (x.days_left !== null) d.classList.add(x.days_left <= 3 ? 'bad' : x.days_left <= 7 ? 'warn' : 'muted');
-    NH.td(tr, NH.x1(x.roas30), 'num'); NH.pill(NH.td(tr, ''), x.action, actCls(x.action));
+    NH.roasCell(tr, x.roas30); NH.pill(NH.td(tr, '', 'wrap'), x.action, actCls(x.action));
   }
 });
 dash.draw('t_runway', (tb) => {
   const f = dash.data('runway'); if (f.status !== 'ok') { NH.msg(tb, NH.state(f.status), 7); return; }
   const o = (x) => (x.status === 'Budget Met' ? -1 : x.status !== 'Live' ? 1e6 : x.days_left === null ? 1e5 : x.days_left);
   tb.replaceChildren();
-  for (const x of f.data.slice().sort((a, b) => o(a) - o(b))) {
+  const rows = f.data.slice().sort((a, b) => o(a) - o(b)).filter((x) => P().bshow === 'all' || x.action !== 'OK');
+  if (!rows.length) { NH.msg(tb, 'No campaign needs a budget action right now.', 7); return; }
+  for (const x of rows) {
     const tr = tb.insertRow(); tr.dataset.key = x.campaign_id;
     NH.td(tr, x.campaign); NH.td(tr, x.status); NH.td(tr, NH.inr(x.balance), 'num'); NH.td(tr, NH.inr(x.avg_spend7), 'num');
     const d = NH.td(tr, x.days_left === null ? '—' : x.days_left.toFixed(1), 'num'); if (x.status === 'Live' && x.days_left !== null) d.classList.add(x.days_left <= 3 ? 'bad' : x.days_left <= 7 ? 'warn' : 'muted');
-    NH.td(tr, NH.x1(x.roas30), 'num'); NH.pill(NH.td(tr, ''), x.action, actCls(x.action));
+    NH.roasCell(tr, x.roas30); NH.pill(NH.td(tr, '', 'wrap'), x.action, actCls(x.action));
   }
 });
 dash.draw('log_camp', (sel) => {
@@ -423,3 +437,6 @@ dash.draw('pl_chart', (box) => {
     })
     .on('pointerleave', () => { tip.hidden = true; guide.style('opacity', 0); });
 });
+
+document.querySelectorAll('[data-bshow]').forEach((b) => b.addEventListener('click', () => dash.setParams({ bshow: b.dataset.bshow })));
+dash.onData(() => { document.querySelectorAll('[data-bshow]').forEach((b) => b.setAttribute('aria-pressed', String((P().bshow || 'act') === b.dataset.bshow))); });

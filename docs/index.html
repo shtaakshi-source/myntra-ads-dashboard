@@ -7,113 +7,264 @@
 <meta name="robots" content="noindex, nofollow">
 <style>
 :root {
-  --color-fg: #1a1a18; --color-fg-muted: #6b6a64; --color-bg: #ffffff; --color-panel: #f7f6f2; --color-border-line: #e3e1d9;
-  --color-ok: #1f7a4d; --color-warn: #a35f00; --color-bad: #b42318;
+  color-scheme: light;
+  --color-fg: #1c1b18; --color-fg-muted: #6b6960; --color-bg: #f4f3ee; --color-card: #ffffff; --color-panel: #f7f6f2; --color-border-line: #e4e1d8; --color-border-strong: #cfcbbf;
+  --color-ok: #1b7a46; --color-ok-bg: #e5f3ea; --color-warn: #9a5b00; --color-warn-bg: #fbf0da; --color-bad: #b42318; --color-bad-bg: #fce9e6;
   --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --font-anthropic-serif: Georgia, "Times New Roman", serif;
-  --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 18px; --cds-font-size-title: 26px; --cds-font-weight-medium: 600;
+  --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 18px; --cds-font-size-title: 24px; --cds-font-weight-medium: 600;
   --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 20px; --cds-gap-xl: 32px;
-  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px; --cds-radius: 8px;
-  --cds-chart-axis: #b9b6ab; --cds-chart-grid: #ecebe5; --cds-chart-reference: #8a877d; --cds-chart-muted: #c9c6bc; --cds-text-secondary: #6b6a64;
-  --cds-surface-popover: #ffffff; --cds-border: #e3e1d9; --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.12);
-  --series-1: #2f6fdb; --series-2: #e0892b; --series-3: #2a9d8f; --series-4: #9b5de5;
+  --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 14px; --cds-pad-lg: 18px; --cds-radius: 10px;
+  --cds-chart-axis: #b9b6ab; --cds-chart-grid: #eeece6; --cds-chart-reference: #8a877d; --cds-chart-muted: #c9c6bc; --cds-text-secondary: #6b6960;
+  --cds-surface-popover: #ffffff; --cds-border: #e4e1d8; --cds-shadow-popover: 0 4px 16px rgba(0,0,0,.12); --shadow-card: 0 1px 2px rgba(30,28,20,.05);
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00a37f; --series-4: #6a4ce2;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --color-fg: #ecebe6; --color-fg-muted: #a3a199; --color-bg: #191917; --color-panel: #23231f; --color-border-line: #3a3934;
-    --color-ok: #4fbf86; --color-warn: #e0a23c; --color-bad: #f0715f; --cds-chart-axis: #5b5a53; --cds-chart-grid: #2e2d29; --cds-chart-reference: #8f8d84;
-    --cds-chart-muted: #4a4943; --cds-text-secondary: #a3a199; --cds-surface-popover: #2a2a26; --cds-border: #3a3934; --series-1: #6c9cf0; --series-2: #f0a24f; }
+  :root { color-scheme: dark; --color-fg: #ecebe6; --color-fg-muted: #a3a199; --color-bg: #151513; --color-card: #1f1f1c; --color-panel: #262622; --color-border-line: #36352f; --color-border-strong: #4a4943;
+    --color-ok: #4fbf86; --color-ok-bg: #173325; --color-warn: #e0a23c; --color-warn-bg: #3a2c12; --color-bad: #f0715f; --color-bad-bg: #3d1b16;
+    --cds-chart-axis: #5b5a53; --cds-chart-grid: #2c2b27; --cds-chart-reference: #8f8d84; --cds-chart-muted: #4a4943; --cds-text-secondary: #a3a199;
+    --cds-surface-popover: #2a2a26; --cds-border: #36352f; --shadow-card: none; --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #9887ef; }
 }
 body { margin: 0; background: var(--color-bg); }
 [hidden] { display: none !important; }
-#dash-root { max-width: 1400px; margin: 0 auto; padding: 16px 20px 48px; }
+#dash-root { max-width: 1440px; margin: 0 auto; padding: 0 24px 56px; }
 .dash-skeleton { color: transparent !important; background: var(--color-border-line); border-radius: 4px; min-width: 3em; display: inline-block; }
-.nh .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--color-bg); border: 1px dashed var(--color-border-line); padding: 6px 8px; border-radius: 6px; overflow-x: auto; white-space: nowrap; }
-.nh { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.nh { font-family: var(--font-anthropic-sans); color: var(--color-fg); font-size: var(--cds-font-size-body); line-height: 1.45; display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
 .nh h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
-.nh h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
-.nh h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
-.nh .lede { margin: var(--cds-gap-xs) 0 0; max-width: 80ch; }
+.nh h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.nh h3 { font-size: 15px; font-weight: var(--cds-font-weight-medium); margin: 0; }
 .nh .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
-.nh .sub { color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); max-width: 85ch; }
-.nh .bar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: end; position: sticky; top: 0; z-index: 3; background: var(--color-bg); padding: var(--cds-pad-sm) 0; border-bottom: 1px solid var(--color-border-line); }
-.nh .bar label, .nh .ctl label { display: flex; flex-direction: column; gap: 2px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
-.nh input[type=date], .nh input[type=number], .nh input[type=text] { font: inherit; color: var(--color-fg); background-color: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 5px 8px; min-width: 0; }
-.nh .chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.nh button.chip { font: inherit; font-size: var(--cds-font-size-caption); padding: 5px 10px; border-radius: 999px; border: 1px solid var(--color-border-line); background-color: var(--color-panel); color: var(--color-fg); cursor: pointer; }
-.nh button.chip[aria-pressed=true] { background-color: var(--color-fg); color: var(--color-bg); }
-.nh .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--color-border-line); flex-wrap: wrap; }
-.nh .tabs button { font: inherit; padding: 8px 14px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--color-fg-muted); cursor: pointer; }
-.nh .tabs button[aria-selected=true] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
-.nh section.tab { display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
-.nh .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--cds-gap-sm); }
-.nh .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); min-width: 0; }
-.nh .tile .k { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
-.nh .tile .v { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-heading); font-variant-numeric: tabular-nums; margin-top: 2px; min-height: 1.3em; }
-.nh .tile .d { font-size: var(--cds-font-size-caption); min-height: 1.2em; }
+.nh .strong { font-weight: var(--cds-font-weight-medium); }
+.nh .sub { color: var(--color-fg-muted); margin: 4px 0 0; max-width: 95ch; }
 .nh .good { color: var(--color-ok); } .nh .bad { color: var(--color-bad); } .nh .warn { color: var(--color-warn); }
-.nh .tw { overflow: auto; max-height: 620px; }
-.nh table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
-.nh th { position: sticky; top: 0; background: var(--color-panel); text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; z-index: 1; }
-.nh td { padding: 5px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.nh .row { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: center; }
+.nh .row.between { justify-content: space-between; }
+
+/* header + sticky controls */
+.nh header.top { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--cds-gap-md); flex-wrap: wrap; padding-top: 22px; }
+.nh header.top .meta { text-align: right; }
+.nh .acct { display: inline-flex; gap: 6px; align-items: center; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 4px; }
+.nh .fresh { display: inline-flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-caption); background: var(--color-card); border: 1px solid var(--color-border-line); padding: 4px 10px; border-radius: 999px; }
+.nh .fresh::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--color-ok); }
+.nh .sticky { position: sticky; top: 0; z-index: 5; background: var(--color-bg); padding-top: 8px; border-bottom: 1px solid var(--color-border-line); box-shadow: 0 0 0 100vmax var(--color-bg); clip-path: inset(0 -100vmax); }
+.nh .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding-bottom: 10px; }
+.nh .bar label, .nh .ctl label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--color-fg-muted); }
+.nh .bar .sep { width: 1px; align-self: stretch; background: var(--color-border-line); margin: 0 2px; }
+.nh input[type=date], .nh input[type=number], .nh input[type=text], .nh select { font: inherit; font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--color-fg); background-color: var(--color-card); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+.nh .bar select { max-width: 210px; }
+.nh .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.nh button.chip { font: inherit; font-size: 12.5px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--color-border-line); background-color: var(--color-card); color: var(--color-fg); cursor: pointer; }
+.nh button.chip:hover { border-color: var(--color-border-strong); }
+.nh button.chip[aria-pressed=true] { background-color: var(--color-fg); border-color: var(--color-fg); color: var(--color-bg); }
+.nh .tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.nh .tabs button { font: inherit; padding: 9px 14px 10px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--color-fg-muted); cursor: pointer; font-weight: 500; }
+.nh .tabs button:hover { color: var(--color-fg); }
+.nh .tabs button[aria-selected=true] { color: var(--color-fg); border-bottom-color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.nh .tabs .count { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--color-bad-bg); color: var(--color-bad); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
+.nh .focus { display: flex; align-items: center; gap: 8px; font-size: 13px; padding-bottom: 10px; }
+.nh .focus b { font-weight: var(--cds-font-weight-medium); }
+
+/* layout pieces */
+.nh section.tab { display: flex; flex-direction: column; gap: var(--cds-gap-lg); padding-top: 4px; }
+.nh .intro { display: flex; flex-direction: column; gap: 2px; }
+.nh .sechead { display: flex; justify-content: space-between; align-items: center; gap: var(--cds-gap-md); flex-wrap: wrap; margin-bottom: 8px; }
+.nh .card { background: var(--color-card); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; box-shadow: var(--shadow-card); }
+.nh .card > h3 + .sub, .nh .card .sechead + .sub { margin-bottom: 10px; }
+.nh .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--cds-gap-lg); align-items: start; }
+@media (max-width: 1000px) { .nh .grid2 { grid-template-columns: 1fr; } }
+.nh .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
+.nh .tile { padding: 12px 14px; }
+.nh .tile .k { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.nh .tile .v { font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums; margin-top: 2px; min-height: 1.3em; letter-spacing: -.01em; }
+.nh .tile .d { font-size: var(--cds-font-size-caption); min-height: 1.2em; }
+
+/* overview hero */
+.nh .hero { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.nh .hero.small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { .nh .hero { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.nh .hero .card { padding: 14px 16px 10px; display: flex; flex-direction: column; gap: 4px; }
+.nh .hero .k { font-size: 12.5px; color: var(--color-fg-muted); font-weight: 500; }
+.nh .hero .v { font-size: 28px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.15; min-height: 1.15em; }
+.nh .hero .d { font-size: 12px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-height: 22px; }
+.nh .hero .spark { height: 34px; margin-top: 2px; }
+.nh .delta { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nh .delta.up-good { background: var(--color-ok-bg); color: var(--color-ok); } .nh .delta.up-bad { background: var(--color-bad-bg); color: var(--color-bad); } .nh .delta.flat { background: var(--color-panel); color: var(--color-fg-muted); }
+.nh .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.nh .tag-good { background: var(--color-ok-bg); color: var(--color-ok); } .nh .tag-warn { background: var(--color-warn-bg); color: var(--color-warn); } .nh .tag-bad { background: var(--color-bad-bg); color: var(--color-bad); } .nh .tag-none { background: var(--color-panel); color: var(--color-fg-muted); }
+
+/* plan meters */
+.nh .meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 10px; }
+@media (max-width: 800px) { .nh .meters { grid-template-columns: 1fr; } }
+.nh .meter-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.nh .meter-k { font-weight: 600; } .nh .meter-v { font-weight: 600; font-variant-numeric: tabular-nums; }
+.nh .track { position: relative; height: 8px; border-radius: 999px; background: var(--color-panel); border: 1px solid var(--color-border-line); margin-bottom: 6px; }
+.nh .fill { height: 100%; border-radius: 999px; background: var(--color-fg-muted); }
+.nh .fill-good { background: var(--color-ok); } .nh .fill-warn { background: var(--color-warn); }
+.nh .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--color-fg); border-radius: 1px; }
+
+/* where the money goes */
+.nh .mix-row { display: grid; grid-template-columns: minmax(120px, 1.2fr) minmax(0, 1.6fr) 112px 84px 52px; gap: 10px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--color-border-line); font-size: 13px; }
+.nh .mix-head { font-size: 11.5px; color: var(--color-fg-muted); font-weight: 500; }
+.nh .mix-row.click { cursor: pointer; border-radius: 6px; } .nh .mix-row.click:hover { background: var(--color-panel); }
+.nh .mix-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nh .mix-bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.nh .mix-fill { height: 14px; border-radius: 0 4px 4px 0; flex: none; }
+.nh .mix-good { background: var(--color-ok); } .nh .mix-ok { background: var(--series-1); opacity: .75; } .nh .mix-bad { background: var(--color-bad); } .nh .mix-none { background: var(--cds-chart-muted); }
+.nh .mix-val { font-size: 12px; color: var(--color-fg-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nh .foot { margin: 10px 0 0; }
+.nh .legend { display: flex; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); flex-wrap: wrap; align-items: center; }
+.nh .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+.nh .legend i.line { height: 3px; border-radius: 2px; vertical-align: middle; }
+
+/* ROAS chips in tables */
+.nh .rb { display: inline-block; padding: 1px 7px; border-radius: 6px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nh .rb-good { background: var(--color-ok-bg); color: var(--color-ok); } .nh .rb-bad { background: var(--color-bad-bg); color: var(--color-bad); } .nh .rb-ok { color: var(--color-fg); } .nh .rb-none { color: var(--color-fg-muted); }
+
+/* action list */
+.nh ol.actions { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.nh .act { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 14px; padding: 12px 14px; border: 1px solid var(--color-border-line); border-left: 4px solid var(--color-border-strong); border-radius: 8px; background: var(--color-card); }
+.nh .act-bad { border-left-color: var(--color-bad); } .nh .act-warn { border-left-color: var(--color-warn); } .nh .act-good { border-left-color: var(--color-ok); }
+.nh .act-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.nh .act-name { font-weight: 600; color: var(--color-fg); text-decoration: none; font-size: 14px; }
+.nh .act-name:hover { text-decoration: underline; }
+.nh .act-do { font-weight: 600; margin-top: 6px; }
+.nh .act-why { color: var(--color-fg-muted); font-size: 13px; margin-top: 2px; }
+.nh .act-note { font-size: 12.5px; margin-top: 6px; color: var(--color-warn); }
+.nh .act-impact { text-align: right; } .nh .act-amt { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { .nh .act { grid-template-columns: 1fr; } .nh .act-impact { text-align: left; } }
+.nh .verdict { font-weight: 600; margin-top: 2px; } .nh .v-good { color: var(--color-ok); } .nh .v-bad { color: var(--color-bad); } .nh .v-ok { color: var(--color-warn); }
+
+/* tables */
+.nh .tw { overflow: auto; max-height: 640px; padding: 0; }
+.nh table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.nh th { position: sticky; top: 0; background: var(--color-panel); text-align: left; font-weight: 600; font-size: 12px; color: var(--color-fg-muted); padding: 9px 10px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; z-index: 1; }
+.nh td { padding: 7px 10px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; vertical-align: middle; }
+.nh tbody tr:last-child td { border-bottom: none; }
 .nh td.num, .nh th.num { text-align: right; }
-.nh td.wrap { white-space: normal; min-width: 220px; max-width: 360px; }
-.nh tr.lvl-c td { font-weight: var(--cds-font-weight-medium); background: var(--color-bg); }
-.nh tr.lvl-a td:first-child { padding-left: 22px; }
+.nh td.wrap { white-space: normal; min-width: 180px; max-width: 360px; }
+.nh tr.lvl-c td { font-weight: 600; background: var(--color-card); }
+.nh tr.lvl-a td { background: var(--color-panel); }
+.nh tr.lvl-a td:first-child { padding-left: 30px; }
+.nh .twisty { display: inline-block; width: 14px; color: var(--color-fg-muted); transition: transform .15s; }
+.nh tr.open .twisty { transform: rotate(90deg); }
 .nh tr.click { cursor: pointer; } .nh tr.click:hover td { background: var(--color-bg); }
-.nh tr.sel td { outline: 1px solid var(--color-fg-muted); }
-.nh .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: var(--cds-font-size-caption); border: 1px solid currentColor; }
-.nh button.btn { font: inherit; padding: 7px 14px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background-color: var(--color-fg); color: var(--color-bg); cursor: pointer; }
-.nh button.link { font: inherit; font-size: var(--cds-font-size-caption); background: none; border: none; color: var(--color-fg-muted); text-decoration: underline; cursor: pointer; padding: 0; }
-.nh .row { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: end; }
+.nh tr.sel td { box-shadow: inset 0 0 0 9999px rgba(37,125,224,.07); }
+.nh tr.grp-first td { border-top: 2px solid var(--color-border-line); }
+.nh .pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 600; background: var(--color-panel); }
+.nh .pill.bad { background: var(--color-bad-bg); color: var(--color-bad); } .nh .pill.warn { background: var(--color-warn-bg); color: var(--color-warn); } .nh .pill.good { background: var(--color-ok-bg); color: var(--color-ok); }
+.nh button.btn { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--color-fg); background-color: var(--color-fg); color: var(--color-bg); cursor: pointer; }
+.nh button.link { font: inherit; font-size: 13px; background: none; border: none; color: var(--series-1); cursor: pointer; padding: 0; }
+.nh button.link:hover { text-decoration: underline; }
+.nh .mini { font: inherit; font-size: 11px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--color-border-line); background: var(--color-card); color: var(--color-fg-muted); cursor: pointer; margin-left: 8px; font-weight: 500; visibility: hidden; }
+.nh tr:hover .mini { visibility: visible; }
 .nh form.log { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-sm); align-items: end; }
 .nh form.log label { display: flex; flex-direction: column; gap: 2px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
-.nh .chartbox { position: relative; min-height: 260px; }
-.nh .chartbox svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
-.nh .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 10px; font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 4; }
-.nh .legend { display: flex; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); flex-wrap: wrap; }
-.nh .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; }
-.nh details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
-.nh details li, .nh details p { max-width: 85ch; }
+.nh .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: var(--color-panel); border: 1px dashed var(--color-border-line); padding: 6px 8px; border-radius: 6px; overflow-x: auto; white-space: nowrap; }
+.nh .chartbox { position: relative; min-height: 240px; }
+.nh .chartbox svg text { fill: var(--cds-text-secondary); font-size: 11.5px; }
+.nh .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 8px; padding: 7px 10px; font-size: 12px; white-space: nowrap; z-index: 4; line-height: 1.5; }
+.nh details.fold > summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+.nh details.fold > summary::before { content: "▸"; color: var(--color-fg-muted); transition: transform .15s; }
+.nh details.fold[open] > summary::before { transform: rotate(90deg); }
+.nh details.fold[open] > summary { margin-bottom: 14px; }
+.nh details li, .nh details p { max-width: 90ch; }
 .nh .empty { color: var(--color-fg-muted); padding: var(--cds-pad-md) 0; white-space: normal; }
-.nh .note { border-left: 3px solid var(--color-border-line); padding-left: var(--cds-pad-sm); }
+.nh .note { border-left: 3px solid var(--color-border-strong); padding-left: 10px; }
+.nh .thresholds { gap: 18px; padding: 12px 16px; }
+.nh .thresholds label { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; text-transform: none; letter-spacing: 0; }
+@media (max-width: 800px) {
+  #dash-root { padding: 0 14px 40px; }
+  .nh .sticky { position: static; }
+  .nh .mix-row { grid-template-columns: minmax(0, 1fr) 96px 74px 44px; }
+  .nh .mix-bar { display: none; }
+  .nh .mix-head span:nth-child(2) { display: none; }
+  .nh .hero .v { font-size: 22px; }
+}
 </style>
 </head>
 <body>
 <div id="dash-root">
 <div class="nh">
 
-<header id="top">
-  <h1>Myntra Ads – Performance &amp; Budget Tracker</h1>
-  <p class="lede">NatHabit · ad account AA215598 · PLA. Data from <b data-draw="h_start" data-source="period" data-field="data_start" data-row="0">—</b> to <b data-draw="h_end" data-source="period" data-field="data_end" data-row="0">—</b>. Revenue is Myntra's attributed revenue (direct + indirect); revenue for the most recent ~7 days is still filling in.</p>
-  <p class="muted">Updated <span data-meta="updated_at">—</span> · refreshed daily from Myntra Ads.</p>
+<header class="top" id="top">
+  <div>
+    <h1>Myntra Ads · NatHabit</h1>
+    <div class="acct">Ad account AA215598 · Data <b data-draw="h_start" data-source="period" data-field="data_start" data-row="0">—</b> to <b data-draw="h_end" data-source="period" data-field="data_end" data-row="0">—</b> · revenue = Myntra-attributed (direct + indirect)</div>
+  </div>
+  <div class="meta"><span class="fresh">Updated <span data-meta="updated_at">—</span></span></div>
 </header>
 
-<div class="bar" id="filters">
-  <label>From<input type="date" id="f_from" min="2026-01-01" max="2030-12-31"></label>
-  <label>To<input type="date" id="f_to" min="2026-01-01" max="2030-12-31"></label>
-  <div class="chips" role="group" aria-label="Quick periods">
-    <button class="chip" type="button" data-preset="y">Yesterday</button>
-    <button class="chip" type="button" data-preset="7">Last 7 days</button>
-    <button class="chip" type="button" data-preset="30">Last 30 days</button>
-    <button class="chip" type="button" data-preset="tm">This month</button>
-    <button class="chip" type="button" data-preset="lm">Last month</button>
+<div class="sticky">
+  <div class="bar" id="filters">
+    <div class="chips" role="group" aria-label="Quick periods">
+      <button class="chip" type="button" data-preset="y">Yesterday</button>
+      <button class="chip" type="button" data-preset="7">Last 7 days</button>
+      <button class="chip" type="button" data-preset="30">Last 30 days</button>
+      <button class="chip" type="button" data-preset="tm">This month</button>
+      <button class="chip" type="button" data-preset="lm">Last month</button>
+    </div>
+    <label>From<input type="date" id="f_from" min="2026-01-01" max="2030-12-31"></label>
+    <label>To<input type="date" id="f_to" min="2026-01-01" max="2030-12-31"></label>
+    <span class="sep" aria-hidden="true"></span>
+    <label>Campaign<select class="dash-select" data-draw="f_camp" data-source="adgroups" aria-label="Campaign"></select></label>
+    <label>Ad group<select class="dash-select" data-draw="f_ag" data-source="adgroups" aria-label="Ad group"></select></label>
+    <label>Style ID<select class="dash-select" data-draw="f_sku" data-source="product_mix" aria-label="Style ID"></select></label>
   </div>
-  <label>Campaign<select class="dash-select" data-draw="f_camp" data-source="adgroups" aria-label="Campaign"></select></label>
-  <label>Ad group<select class="dash-select" data-draw="f_ag" data-source="adgroups" aria-label="Ad group"></select></label>
-  <label>Style ID<select class="dash-select" data-draw="f_sku" data-source="product_mix" aria-label="Style ID"></select></label>
-  <button class="link" type="button" id="f_reset">Clear filters</button>
+  <div class="focus" id="focusbar" hidden><span class="muted">Showing</span> <b data-draw="sel_label">—</b> <button class="link" type="button" id="f_reset">Clear filters ✕</button></div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" type="button" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" type="button" data-tab="funnel" aria-selected="false">Campaigns</button>
+    <button role="tab" type="button" data-tab="products" aria-selected="false">Products</button>
+    <button role="tab" type="button" data-tab="keywords" aria-selected="false">Keywords</button>
+    <button role="tab" type="button" data-tab="plan" aria-selected="false">Plan vs actual</button>
+    <button role="tab" type="button" data-tab="budget" aria-selected="false">Budget</button>
+    <button role="tab" type="button" data-tab="changes" aria-selected="false">Changes</button>
+  </nav>
 </div>
 
-<nav class="tabs" role="tablist" aria-label="Sections">
-  <button role="tab" type="button" data-tab="funnel" aria-selected="true">Daily funnel</button>
-  <button role="tab" type="button" data-tab="products" aria-selected="false">Products</button>
-  <button role="tab" type="button" data-tab="keywords" aria-selected="false">Keywords</button>
-  <button role="tab" type="button" data-tab="plan" aria-selected="false">Plan vs actual</button>
-  <button role="tab" type="button" data-tab="budget" aria-selected="false">Budget &amp; changes</button>
-</nav>
+<!-- ================= OVERVIEW ================= -->
+<section class="tab" id="overview">
+  <div class="intro"><h2>How it's going</h2><p class="sub"><span data-draw="ov_period">—</span> · <span data-draw="sel_label">—</span></p></div>
+  <div class="hero">
+    <div class="card"><div class="k">Revenue</div><div class="v dash-skeleton" data-draw="hv_rev">—</div><div class="d" data-draw="hd_rev"></div><div class="spark" data-draw="hs_rev"></div></div>
+    <div class="card"><div class="k">Ad spend</div><div class="v dash-skeleton" data-draw="hv_spend">—</div><div class="d" data-draw="hd_spend"></div><div class="spark" data-draw="hs_spend"></div></div>
+    <div class="card"><div class="k">ROAS (revenue ÷ spend)</div><div class="v dash-skeleton" data-draw="hv_roas">—</div><div class="d" data-draw="hd_roas"></div><div class="d" data-draw="hb_roas"></div></div>
+    <div class="card"><div class="k">Units sold</div><div class="v dash-skeleton" data-draw="hv_units">—</div><div class="d" data-draw="hd_units"></div><div class="spark" data-draw="hs_units"></div></div>
+  </div>
+  <div class="hero small">
+    <div class="card"><div class="row between"><div class="k">CPC (cost per click)</div><div class="d" data-draw="hd_cpc"></div></div><div class="v dash-skeleton" data-draw="hv_cpc" style="font-size:20px">—</div></div>
+    <div class="card"><div class="row between"><div class="k">CVR (units ÷ clicks)</div><div class="d" data-draw="hd_cvr"></div></div><div class="v dash-skeleton" data-draw="hv_cvr" style="font-size:20px">—</div></div>
+  </div>
 
-<!-- ================= FUNNEL ================= -->
-<section class="tab" id="funnel">
-  <p class="sub">The whole ad funnel for the period and selection above, compared with the same number of days just before (<span data-draw="kp_prev">—</span>). Click a campaign or ad group in the table to narrow everything to it.</p>
+  <div class="card" data-draw="ov_plan"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="sechead"><h3>ROAS by day</h3><div class="legend"><span><i class="line" style="background: var(--series-1)"></i>ROAS</span><span><i style="background: var(--color-ok)"></i>at/above target</span><span><i style="background: var(--color-bad)"></i>below break-even</span></div></div>
+      <div class="chartbox" data-draw="ov_roas" data-source="funnel_days"></div>
+    </div>
+    <div class="card">
+      <div class="sechead"><h3>Where the money goes</h3><div class="legend"><span><i style="background: var(--color-ok)"></i>On target</span><span><i style="background: var(--series-1); opacity:.75"></i>Below target</span><span><i style="background: var(--color-bad)"></i>Below break-even</span></div></div>
+      <div data-draw="ov_mix" data-source="funnel"></div>
+    </div>
+  </div>
+
+  <div class="card" id="ov-actions">
+    <div class="sechead"><div><h3>What to do next</h3><p class="sub">From the last 14 days, ranked by money at stake. Thresholds: target and break-even ROAS in the Budget tab.</p></div></div>
+    <div data-draw="ov_actions" data-source="actions"></div>
+  </div>
+
+  <div class="card">
+    <div class="sechead"><div><h3>Recent changes and what they did</h3><p class="sub">Picked up automatically from Myntra each morning. Spend and units are per day; before = 7 days before the change, after = up to 7 full days after it.</p></div><button class="link" type="button" data-draw="ov_changes_more" hidden>See all →</button></div>
+    <div class="tw" style="max-height:none"><table data-source="auto_impact" data-row-key="id">
+      <thead><tr><th>Changed</th><th>Ad group / campaign</th><th>Change</th><th class="num">Spend/day</th><th class="num">Units/day</th><th class="num">ROAS</th><th class="num">CPC</th><th>Result</th></tr></thead>
+      <tbody data-draw="t_auto_ov"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ================= CAMPAIGNS (funnel) ================= -->
+<section class="tab" id="funnel" hidden>
+  <div class="intro"><h2>Campaigns</h2><p class="sub">The full ad funnel for the selected period, compared with the same number of days just before (<span data-draw="kp_prev">—</span>).</p></div>
   <div class="tiles" id="funnel-kpis">
     <div class="card tile"><div class="k">Spend</div><div class="v dash-skeleton" data-draw="k_spend" data-source="funnel_kpi" data-field="spend" data-row="0">—</div><div class="d" data-draw="k_spend_d"></div></div>
     <div class="card tile"><div class="k">Impressions</div><div class="v dash-skeleton" data-draw="k_imp" data-source="funnel_kpi" data-field="impressions" data-row="0">—</div><div class="d" data-draw="k_imp_d"></div></div>
@@ -121,36 +272,37 @@ body { margin: 0; background: var(--color-bg); }
     <div class="card tile"><div class="k">CTR</div><div class="v dash-skeleton" data-draw="k_ctr" data-source="funnel_kpi" data-field="ctr" data-row="0">—</div><div class="d" data-draw="k_ctr_d"></div></div>
     <div class="card tile"><div class="k">CPC</div><div class="v dash-skeleton" data-draw="k_cpc" data-source="funnel_kpi" data-field="cpc" data-row="0">—</div><div class="d" data-draw="k_cpc_d"></div></div>
     <div class="card tile"><div class="k">Units</div><div class="v dash-skeleton" data-draw="k_units" data-source="funnel_kpi" data-field="units" data-row="0">—</div><div class="d" data-draw="k_units_d"></div></div>
-    <div class="card tile"><div class="k">CVR (units ÷ clicks)</div><div class="v dash-skeleton" data-draw="k_cvr" data-source="funnel_kpi" data-field="cvr" data-row="0">—</div><div class="d" data-draw="k_cvr_d"></div></div>
+    <div class="card tile"><div class="k">CVR</div><div class="v dash-skeleton" data-draw="k_cvr" data-source="funnel_kpi" data-field="cvr" data-row="0">—</div><div class="d" data-draw="k_cvr_d"></div></div>
     <div class="card tile"><div class="k">Revenue</div><div class="v dash-skeleton" data-draw="k_rev" data-source="funnel_kpi" data-field="revenue" data-row="0">—</div><div class="d" data-draw="k_rev_d"></div></div>
     <div class="card tile"><div class="k">ROAS</div><div class="v dash-skeleton" data-draw="k_roas" data-source="funnel_kpi" data-field="roas" data-row="0">—</div><div class="d" data-draw="k_roas_d"></div></div>
   </div>
 
-  <div class="card" id="funnel-chart">
-    <div class="row" style="justify-content: space-between;"><h3>Spend and revenue by day</h3><div class="legend"><span><i data-draw="lg_rev"></i>Revenue</span><span><i data-draw="lg_spend"></i>Spend</span><span><i data-draw="lg_lim" style="border-top: 2px dashed var(--cds-chart-reference); height: 0;"></i>Daily limit (today's)</span></div></div>
-    <div class="chartbox" data-draw="f_chart" data-source="funnel_days"></div>
-  </div>
-
-  <div id="funnel-table">
-    <h2>Campaigns and ad groups</h2>
-    <p class="sub">Limit used = average spend per day ÷ today's daily limit. Days at limit = days the ad group spent 90%+ of its daily limit: those are the ones budget is holding back.</p>
-    <div class="card tw"><table data-source="funnel" data-row-key="key">
-      <thead><tr><th data-field="campaign">Campaign / ad group</th><th data-field="status">Status</th><th class="num" data-field="daily_limit">Daily limit</th><th class="num" data-field="avg_spend_day">Avg spend / day</th><th class="num" data-field="limit_use">Limit used</th><th class="num" data-field="days_at_limit">Days at limit</th><th class="num" data-field="impressions">Impr.</th><th class="num" data-field="clicks">Clicks</th><th class="num" data-field="ctr">CTR</th><th class="num" data-field="cpc">CPC</th><th class="num" data-field="spend">Spend</th><th class="num" data-field="units">Units</th><th class="num" data-field="cvr">CVR</th><th class="num" data-field="revenue">Revenue</th><th class="num" data-field="roas">ROAS</th></tr></thead>
+  <div class="card" id="funnel-table" style="padding:0">
+    <div class="sechead" style="padding:16px 18px 0"><div><h3>Campaigns and ad groups</h3><p class="sub">Click a campaign to open its ad groups. "Focus" narrows the whole dashboard to it. Limit used = average spend per day ÷ daily limit.</p></div>
+      <div class="chips"><button type="button" class="chip" id="exp_all">Expand all</button><button type="button" class="chip" id="col_all">Collapse all</button></div></div>
+    <div class="tw" style="border-top:1px solid var(--color-border-line); margin-top:12px"><table data-source="funnel" data-row-key="key">
+      <thead><tr><th data-field="campaign">Campaign / ad group</th><th data-field="status">Status</th><th class="num" data-field="spend">Spend</th><th class="num" data-field="impressions">Impr.</th><th class="num" data-field="ctr">CTR</th><th class="num" data-field="clicks">Clicks</th><th class="num" data-field="cpc">CPC</th><th class="num" data-field="units">Units</th><th class="num" data-field="cvr">CVR</th><th class="num" data-field="revenue">Revenue</th><th class="num" data-field="roas">ROAS</th><th class="num" data-field="limit_use">Limit used</th></tr></thead>
       <tbody data-draw="t_funnel"></tbody>
     </table></div>
   </div>
 
-  <div id="funnel-days">
-    <h2>Day by day · <span data-draw="dd_label">—</span></h2>
-    <div class="card tw"><table data-source="funnel_days" data-row-key="date">
+  <div class="card" id="funnel-chart">
+    <div class="sechead"><h3>Spend and revenue by day</h3><div class="legend"><span><i class="line" data-draw="lg_rev"></i>Revenue</span><span><i class="line" data-draw="lg_spend"></i>Spend</span><span><i class="line" data-draw="lg_lim" style="border-top: 2px dashed var(--cds-chart-reference); height: 0;"></i>Daily limit (today's)</span></div></div>
+    <div class="chartbox" data-draw="f_chart" data-source="funnel_days"></div>
+  </div>
+
+  <details class="card fold" id="funnel-days">
+    <summary>Day by day · <span data-draw="dd_label">—</span></summary>
+    <div class="tw"><table data-source="funnel_days" data-row-key="date">
       <thead><tr><th data-field="date">Date</th><th class="num" data-field="impressions">Impr.</th><th class="num" data-field="clicks">Clicks</th><th class="num" data-field="ctr">CTR</th><th class="num" data-field="cpc">CPC</th><th class="num" data-field="spend">Spend</th><th class="num" data-field="daily_limit">Daily limit</th><th class="num" data-field="limit_use">Limit used</th><th class="num" data-field="units">Units</th><th class="num" data-field="cvr">CVR</th><th class="num" data-field="revenue">Revenue</th><th class="num" data-field="roas">ROAS</th></tr></thead>
       <tbody data-draw="t_days"></tbody>
     </table></div>
-  </div>
+  </details>
 </section>
 
 <!-- ================= PRODUCTS ================= -->
 <section class="tab" id="products" hidden>
+  <div class="intro"><h2>Products (style IDs)</h2><p class="sub">Each style ID's share of the ad funnel for the selected period. Click a style to see it day by day.</p></div>
   <p class="sub note">Myntra reports daily numbers per ad group, and style-ID numbers only as period totals. So each ad group's daily impressions, clicks, spend, units and revenue are split across its style IDs by each style's share of that metric in the Consolidated Product Report (3 Sep – 2 Dec). 86 of 103 ad groups have a single style, and for those the numbers are exact. Click a style to see it day by day.</p>
   <div class="card tw"><table data-source="products" data-row-key="product_id">
     <thead><tr><th data-field="product_id">Style ID</th><th data-field="product">Product</th><th class="num" data-field="adgroups">Ad groups</th><th class="num" data-field="impressions">Impr.</th><th class="num" data-field="clicks">Clicks</th><th class="num" data-field="ctr">CTR</th><th class="num" data-field="cpc">CPC</th><th class="num" data-field="spend">Spend</th><th class="num" data-field="spend_share">% of spend</th><th class="num" data-field="units">Units</th><th class="num" data-field="cvr">CVR</th><th class="num" data-field="revenue">Revenue</th><th class="num" data-field="roas">ROAS</th><th class="num" data-field="prev_roas">ROAS, period before</th></tr></thead>
@@ -167,16 +319,25 @@ body { margin: 0; background: var(--color-bg); }
 
 <!-- ================= KEYWORDS ================= -->
 <section class="tab" id="keywords" hidden>
+  <div class="intro"><h2>Keywords</h2><p class="sub">Which keywords earn their spend, which waste it, and which are bought twice by different campaigns.</p></div>
   <div class="row ctl">
     <div><div class="muted">Window</div><div class="chips" role="group" aria-label="Keyword window"><button class="chip" type="button" data-kwwin="30d">Last 30 days</button><button class="chip" type="button" data-kwwin="90d">Last 90 days</button></div></div>
     <label>Show<select class="dash-select" id="kw_call" aria-label="Filter keywords by call"><option value="">All keywords</option><option value="Winner">Winners</option><option value="No sales">No sales</option><option value="Below">Below break-even</option><option value="OK">OK</option></select></label>
     <label>Search<input type="text" id="kw_q" placeholder="keyword contains…" maxlength="60"></label>
   </div>
-  <p class="sub">Keyword reports from Myntra are totals for a window (30 or 90 days ending <span data-draw="kw_end" data-source="period" data-field="data_end" data-row="0">—</span>), not daily. The date filter at the top doesn't apply here, but campaign, ad group and style ID do. Calls use the target and break-even ROAS set in Budget &amp; changes.</p>
+  <p class="sub">Keyword reports from Myntra are totals for a window (30 or 90 days ending <span data-draw="kw_end" data-source="period" data-field="data_end" data-row="0">—</span>), not daily. The date filter at the top doesn't apply here, but campaign, ad group and style ID do. Calls use the target and break-even ROAS set in the Budget tab.</p>
   <div class="tiles" id="kw-kpis">
     <div class="card tile"><div class="k">Keyword spend in window</div><div class="v dash-skeleton" data-draw="kw_spend">—</div></div>
     <div class="card tile"><div class="k">Spent on keywords with no sales</div><div class="v dash-skeleton bad" data-draw="kw_waste">—</div><div class="d muted" data-draw="kw_waste_n"></div></div>
     <div class="card tile"><div class="k">Winners (ROAS ≥ target)</div><div class="v dash-skeleton good" data-draw="kw_win">—</div><div class="d muted" data-draw="kw_win_s"></div></div>
+  </div>
+  <div id="kw-overlap">
+    <div class="sechead"><h2>Same keyword in more than one campaign</h2></div>
+    <p class="sub"><span data-draw="overlap_sum">—</span> Spelling and spacing are ignored ("face wash" = "facewash"). Keep each keyword in one campaign: the one marked "Keep here" has the best ROAS on it (10+ clicks).</p>
+    <div class="card tw"><table data-source="kw_overlap" data-row-key="key">
+      <thead><tr><th data-field="keyword">Keyword</th><th data-field="campaign">Campaign</th><th data-field="adgroups">Ad groups</th><th class="num" data-field="impressions">Impr.</th><th class="num" data-field="clicks">Clicks</th><th class="num" data-field="cpc">CPC</th><th class="num" data-field="spend">Spend</th><th class="num" data-field="units">Units</th><th class="num" data-field="roas">ROAS</th><th data-field="keep">Do</th></tr></thead>
+      <tbody data-draw="t_overlap"></tbody>
+    </table></div>
   </div>
   <div id="kw-table">
     <h2>Keywords by ad group</h2>
@@ -199,6 +360,7 @@ body { margin: 0; background: var(--color-bg); }
 
 <!-- ================= PLAN VS ACTUAL ================= -->
 <section class="tab" id="plan" hidden>
+  <div class="intro"><h2>Plan vs actual</h2><p class="sub">The monthly spend plan against month-to-date actuals.</p></div>
   <div class="row" style="justify-content: space-between;">
     <div class="row">
       <div><div class="muted" style="font-size: var(--cds-font-size-caption);">Plan month</div><div class="chips" data-draw="pl_months"></div></div>
@@ -243,7 +405,8 @@ body { margin: 0; background: var(--color-bg); }
 
 <!-- ================= BUDGET ================= -->
 <section class="tab" id="budget" hidden>
-  <div class="row thresholds">
+  <div class="intro"><h2>Budget</h2><p class="sub">Where money is about to run out, and which ad groups are held back by their daily limit. ROAS colours use the target and break-even you set here.</p></div>
+  <div class="row thresholds card">
     <label class="muted">Target ROAS (scale above) <input type="number" id="p_target" min="0" step="0.1" style="width: 70px;"></label>
     <label class="muted">Break-even ROAS (cut below) <input type="number" id="p_breakeven" min="0" step="0.1" style="width: 70px;"></label>
   </div>
@@ -255,25 +418,47 @@ body { margin: 0; background: var(--color-bg); }
   </div>
 
   <div id="ag-budget">
-    <h2>Ad groups: daily limit and balance</h2>
+    <div class="sechead"><h2>Ad groups: daily limit and balance</h2><div class="chips"><button type="button" class="chip" data-bshow="act">Needs action</button><button type="button" class="chip" data-bshow="all">All ad groups</button></div></div>
     <p class="sub">Each ad group has its own lifetime budget and daily limit inside its campaign. Days left uses the smaller of the ad group's and the campaign's balance. Raise a daily limit only where the ad group keeps hitting it and ROAS is strong. Otherwise the money just runs out sooner.</p>
     <div class="card tw"><table data-source="ag_budget" data-row-key="adgroup_id">
-      <thead><tr><th data-field="adgroup">Ad group</th><th data-field="campaign">Campaign</th><th class="num" data-field="daily_limit">Daily limit</th><th class="num" data-field="avg_spend7">Avg spend / day (7d)</th><th class="num" data-field="limit_use">Limit used</th><th class="num" data-field="days_at_limit7">Days at limit (7d)</th><th class="num" data-field="adgroup_balance">Ad group balance</th><th class="num" data-field="campaign_balance">Campaign balance</th><th class="num" data-field="days_left">Days left</th><th class="num" data-field="roas30">ROAS (30d)</th><th data-field="action">What to do</th></tr></thead>
+      <thead><tr><th data-field="adgroup">Ad group</th><th data-field="campaign">Campaign</th><th class="num" data-field="daily_limit">Daily limit</th><th class="num" data-field="avg_spend7">Avg spend / day (7d)</th><th class="num" data-field="limit_use">Limit used</th><th class="num" data-field="days_at_limit7">Days at limit (7d)</th><th class="num" data-field="adgroup_balance">Balance left</th><th class="num" data-field="days_left">Days left</th><th class="num" data-field="roas30">ROAS (30d)</th><th data-field="action">What to do</th></tr></thead>
       <tbody data-draw="t_agb"></tbody>
     </table></div>
     <p class="muted">Limits and balances as of <span data-draw="snap_date" data-source="adgroups" data-field="as_of" data-row="0">—</span>.</p>
   </div>
 
   <div id="runway">
-    <h2>Campaigns: balance left</h2>
+    <div class="sechead"><h2>Campaigns: balance left</h2><div class="chips"><button type="button" class="chip" data-bshow="act">Needs action</button><button type="button" class="chip" data-bshow="all">All campaigns</button></div></div>
     <div class="card tw"><table data-source="runway" data-row-key="campaign_id">
       <thead><tr><th data-field="campaign">Campaign</th><th data-field="status">Status</th><th class="num" data-field="balance">Balance left</th><th class="num" data-field="avg_spend7">Avg spend / day (7d)</th><th class="num" data-field="days_left">Days left</th><th class="num" data-field="roas30">ROAS (30d)</th><th data-field="action">What to do</th></tr></thead>
       <tbody data-draw="t_runway"></tbody>
     </table></div>
   </div>
 
+  <details id="howto" class="card fold">
+    <summary>How to run this every week</summary>
+    <ol>
+      <li><b>Every morning</b> the update script pulls the Consolidated Daily, Product, Keyword and Search Term reports and the latest limits and balances from Myntra Ads, and republishes this page. The "Updated" time at the top shows when it last ran.</li>
+      <li><b>Daily funnel:</b> check yesterday and last 7 days. Look for drops in CTR (ad relevance), CVR (price, stock, ratings) or a jump in CPC (competition).</li>
+      <li><b>Budget:</b> top up ad groups with ≤7 days left if ROAS is above break-even. Raise daily limits only where an ad group hits its limit most days and ROAS is above target.</li>
+      <li><b>Keywords:</b> cut bids or pause "No sales" keywords, raise bids on winners, add converting search terms as exact keywords, add non-converting ones as negatives.</li>
+      <li>Log every change; act on <i>final</i> verdicts at the weekly review.</li>
+    </ol>
+    <p><b>Definitions.</b> CTR = clicks ÷ impressions. CPC = spend ÷ clicks. CVR = units ÷ clicks. ROAS = revenue ÷ spend. Revenue is Myntra's attributed ad revenue (direct + indirect), not total Myntra sales.</p>
+  </details>
+</section>
+
+<!-- ================= CHANGES ================= -->
+<section class="tab" id="changes" hidden>
+  <div class="intro"><h2>Changes</h2><p class="sub">Every bid, daily-limit, budget and status change, picked up automatically by comparing the settings Myntra reports each morning. Days between two snapshots may be partly before and partly after a change, so they're left out of both sides. A result is an early read until 7 full days have passed, then final.</p></div>
+  <div class="card tw" style="padding:0"><table data-source="auto_impact" data-row-key="id">
+    <thead><tr><th>Changed</th><th>Ad group / campaign</th><th>Change</th><th class="num">Spend/day</th><th class="num">Units/day</th><th class="num">ROAS</th><th class="num">CPC</th><th>Result</th></tr></thead>
+    <tbody data-draw="t_auto"></tbody>
+  </table></div>
+  <details class="card fold">
+    <summary>Log a change by hand (optional, e.g. keyword edits, which aren't picked up automatically)</summary>
   <div id="log">
-    <h2>Log a budget change</h2>
+    <h3>Log a change by hand</h3>
     <p class="sub">Log every change the day you make it in the portal. Change one thing per ad group per week, and don't change bids in the same week, so the effect can be read. Changes are kept in <b>changes.csv</b> in the GitHub repo: fill this in, press the button, and paste the copied line as a new last line in that file.</p>
     <div class="card">
       <form class="log" id="logform">
@@ -293,7 +478,7 @@ body { margin: 0; background: var(--color-bg); }
   </div>
 
   <div id="impact">
-    <h2>Did the change work?</h2>
+    <h3>Results of changes logged by hand</h3>
     <p class="sub">7 days before vs 7 days from the change date, for the campaign (or ad group, if you picked one). Return on extra spend = extra revenue ÷ extra spend. A result is an early read until 7 more days of revenue have come in, then final.</p>
     <div class="card tw"><table data-source="impact" data-row-key="id">
       <thead><tr><th data-field="date">Date</th><th data-field="campaign">Campaign</th><th data-field="adgroup">Ad group</th><th data-field="change">Change</th><th class="num" data-field="spend_before">Spend before</th><th class="num" data-field="spend_after">Spend after</th><th class="num" data-field="rev_before">Revenue before</th><th class="num" data-field="rev_after">Revenue after</th><th class="num" data-field="marginal_roas">Return on extra spend</th><th data-field="read">Read</th><th data-field="verdict">Verdict</th><th></th></tr></thead>
@@ -301,8 +486,10 @@ body { margin: 0; background: var(--color-bg); }
     </table></div>
   </div>
 
+  </details>
+  <details class="card fold" id="stops-fold">
+    <summary>Past stops and restarts (campaigns that ran out of budget)</summary>
   <div id="stops">
-    <h2>Past stops and restarts</h2>
     <p class="sub">Stretches of 3+ days a campaign spent nothing, usually because budget ran out. "Revenue missed" = average daily revenue in the 7 days before × days stopped. It overstates the loss for planned pauses.</p>
     <div class="card tw"><table data-source="stops" data-row-key="key">
       <thead><tr><th data-field="campaign">Campaign</th><th data-field="from">Stopped</th><th data-field="to">Until</th><th class="num" data-field="days">Days</th><th class="num" data-field="rev_day_before">Revenue / day before</th><th class="num" data-field="est_lost">Revenue missed (est.)</th><th class="num" data-field="rev_day_after">Revenue / day after</th><th class="num" data-field="roas_before">ROAS before</th><th class="num" data-field="roas_after">ROAS after</th></tr></thead>
@@ -310,25 +497,15 @@ body { margin: 0; background: var(--color-bg); }
     </table></div>
   </div>
 
-  <details id="howto" class="card">
-    <summary>How to run this every week</summary>
-    <ol>
-      <li><b>Every morning</b> the update script pulls the Consolidated Daily, Product, Keyword and Search Term reports and the latest limits and balances from Myntra Ads, and republishes this page. The "Updated" time at the top shows when it last ran.</li>
-      <li><b>Daily funnel:</b> check yesterday and last 7 days. Look for drops in CTR (ad relevance), CVR (price, stock, ratings) or a jump in CPC (competition).</li>
-      <li><b>Budget:</b> top up ad groups with ≤7 days left if ROAS is above break-even. Raise daily limits only where an ad group hits its limit most days and ROAS is above target.</li>
-      <li><b>Keywords:</b> cut bids or pause "No sales" keywords, raise bids on winners, add converting search terms as exact keywords, add non-converting ones as negatives.</li>
-      <li>Log every change; act on <i>final</i> verdicts at the weekly review.</li>
-    </ol>
-    <p><b>Definitions.</b> CTR = clicks ÷ impressions. CPC = spend ÷ clicks. CVR = units ÷ clicks. ROAS = revenue ÷ spend. Revenue is Myntra's attributed ad revenue (direct + indirect), not total Myntra sales.</p>
   </details>
 </section>
 
 </div>
-
 </div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="runtime.js"></script>
 <script src="core.js"></script>
 <script src="ui.js"></script>
+<script src="overview.js"></script>
 </body>
 </html>

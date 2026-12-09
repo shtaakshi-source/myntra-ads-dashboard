@@ -284,7 +284,7 @@ dash.calc('ag_budget', {
       else if (days !== null && days <= 3) action = roas !== null && roas < be ? 'Runs out ≤3 days; ROAS below break-even' : 'Top up now';
       else if (o7.hits >= 4 && roas !== null && roas >= target) action = 'Hits daily limit & ROAS strong: raise limit';
       else if (o7.hits >= 4 && roas !== null && roas < be) action = 'Hits daily limit but ROAS weak: fix bids first';
-      else if (days !== null && days <= 7) action = 'Top up this week';
+      else if (days !== null && days <= 7) action = roas !== null && roas < be ? 'Runs out this week; ROAS below break-even: let it run out' : 'Top up this week';
       else if (a.targeting !== 'Brand protection' && avg >= 50 && use !== null && use < 30 && roas !== null && roas >= target) action = 'Under-spending: try higher bids';
       else action = 'OK';
       return { adgroup_id: a.adgroup_id, adgroup: a.adgroup, campaign: a.campaign, campaign_id: a.campaign_id, status: a.status, daily_limit: +a.daily_limit,
