@@ -63,6 +63,17 @@ date,campaign_id,adgroup_id,change_type,old_value,new_value,by,note
 
 On the dashboard, **Budget & changes → Log a budget change** builds this line for you and opens `changes.csv` on GitHub. Paste it as a new last line and commit. The next daily run picks it up, and the result appears under **Did the change work?** after 7 days. `adgroup_id` is optional. Leave it empty for a whole-campaign change.
 
+## Minimum CPC guard (every 2 hours)
+
+During sales Myntra raises each product's minimum CPC. An ad group bidding below it stops showing.
+`floor_guard.py` checks every running ad group and raises any placement bid that is below the minimum
+to the minimum rounded **up** to the next rupee (e.g. 4.86 -> 5). It never lowers a bid.
+
+- Set up once: double-click **schedule_floor_guard.bat** (runs at 00:50, 02:50 ... 22:50, and once straight away).
+- Check only, change nothing: `python floor_guard.py --dry-run`
+- What it did: `logs\floor_guard.log` (every run) and `logs\floor_guard.csv` (every bid raised).
+- Stop it: `schtasks /Delete /TN "Myntra Ads minimum CPC guard" /F`
+
 ## Settings
 
 `config.json` holds the account IDs, history length, the default target and break-even ROAS, and the team names for the "Changed by" list. Target and break-even can also be changed on the page; that is saved per browser.
