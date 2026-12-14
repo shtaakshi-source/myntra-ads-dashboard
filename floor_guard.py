@@ -99,6 +99,10 @@ def needed_bid(floor):
     return max(1, math.ceil(round(floor, 2) - 1e-9))
 
 
+DAILY_LOCK = LOGDIR / 'daily.lock'
+GUARD_LOCK = LOGDIR / 'guard.lock'
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dry-run', action='store_true', help='report only, change nothing')
@@ -106,6 +110,21 @@ def main():
     args = ap.parse_args()
 
     log('===== floor guard start', '(dry run)' if args.dry_run else '')
+    # The daily dashboard run uses the same browser profile: never run at the same time as it.
+    if DAILY_LOCK.exists() and (datetime.now().timestamp() - DAILY_LOCK.stat().st_mtime) < 90 * 60:
+        log('Daily dashboard run in progress - skipping this check (next one in 2 hours).')
+        return 0
+    GUARD_LOCK.write_text(datetime.now().isoformat())
+    try:
+        return run(args)
+    finally:
+        try:
+            GUARD_LOCK.unlink()
+        except OSError:
+            pass
+
+
+def run(args):
     with sync_playwright() as p:
         try:
             ctx = open_browser(p, headless=not args.show)
